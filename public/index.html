@@ -235,7 +235,7 @@ body.touch #kbHint{display:none}
       <p><b>Ferrailleur :</b> repère le « FR » sur la carte (catégorie Boutiques). À l’intérieur, tu peux acheter ou revendre ferraille et pierres. Pour vendre un véhicule, arrive devant sa porte en voiture, scooter ou vélo (ou avec un deux-roues garé à côté), appuie sur <b>E</b> et choisis d’être payé en <b>argent</b> ou en <b>ferraille</b>. Maquillé (papiers en règle) : plein tarif ; volé et non maquillé : 60 % en argent. Les voitures de police et les bateaux ne sont pas repris.</p>
       <p><b>Tourner et creuser :</b> en mode BÂTIR, la touche <b>R</b> (ou le bouton « Orientation ») change l’orientation de la prochaine pose : lit, télé, cuisine, douche, garage, clôture (horizontale/verticale). Le bouton <b>↻ Tourner</b> permet de toucher un objet déjà posé pour le faire pivoter. Pour une <b>piscine</b>, fabrique-la à l’atelier (4 pierres + 1 ferraille) puis « creuse-la » sur un terrain libre : touche <b>E</b> à côté pour te baigner (hygiène au maximum).</p>
       <p><b>Construire :</b> en mode BÂTIR, <b>↻ Tourner</b> fait pivoter un meuble, une clôture ou un garage déjà posé, et <b>Orientation</b> règle la direction de la prochaine pose. Un <b>toit en tôle</b> couvre 2×2 cases (4 fois un mur) ; la <b>piscine</b> se creuse comme un objet. Lit, douche, cuisine et télé fonctionnent comme dans les maisons (sommeil, hygiène, faim). Les lampes éclairent sans clignoter. Dès qu’une <b>porte</b> est posée sur un terrain habitation, il est fermé : en ligne, seuls ceux à qui tu donnes la <b>clé</b> (touche E sur ton terrain, « Clés ») peuvent y entrer.</p>
-      <p><b>Exploiter un terrain :</b> à l’achat, choisis la <b>nature</b> : libre (tu construis), rizière, verger, élevage, pisciculture, parking, atelier, boutique, bar, restaurant ou hôtel. Le prix dépend de l’emplacement (quartier riche, plage, port, panorama…) et de la nature. Sur ton terrain, touche <b>E</b> pour <b>embaucher des PNJ</b> (salaire et compétence ★ variables), changer de nature ou licencier. Chaque semaine, le terrain rapporte en banque, <b>salaires déduits</b>. <b>Revendre</b> : bouton « Vendre » dans le menu E ; prix = 60 % de la valeur du terrain + constructions + rentabilité (moyenne hebdo × 25). Le terrain repart à vendre tel quel : l’acheteur doit détruire les constructions en mode BÂTIR pour reconstruire. Sans personnel, il ne rapporte rien ; sans argent pour payer, le personnel démissionne.</p>
+      <p><b>Exploiter un terrain :</b> à l’achat, choisis la <b>nature</b> : les mêmes commerces que sur la carte (snack, nouilles, restaurant, 7-Eleven, laverie, tatoueur, bar, motel, salle de sport, arcade, cinéma, brico, ferrailleur, armurerie, pharmacie, garage) ou terrain libre (tu construis). Le prix dépend de l’emplacement (quartier riche, plage, port, panorama…) et de la nature. Chaque commerce a une <b>caisse « Z »</b> : approche-toi et touche <b>E</b> pour te servir comme client (il faut au moins un employé à la caisse). Ailleurs sur le terrain, touche <b>E</b> pour <b>embaucher des PNJ</b> (salaire et compétence ★ variables), changer de nature ou licencier. Chaque semaine, le terrain rapporte en banque, <b>salaires déduits</b>. Sans personnel, il ne rapporte rien ; sans argent pour payer, le personnel démissionne.</p>
       <p><b>Acheter un terrain :</b> repère les <b>$</b> (catégorie « Terrains » de la carte) ou les panneaux jaunes « À VENDRE … ฿ ». Place-toi à moins de 5 cases, ouvre <b>BÂTIR</b> (touche B), touche une case du terrain et choisis « Acheter ». L’argent est pris en poche, puis en banque. Le terrain devient le tien (★ sur la carte) et tu peux construire dessus. En multijoueur, un terrain déjà acheté par un autre joueur est verrouillé (×).</p>
       <p><b>Construction :</b> achète d’abord un <b>terrain</b> (5 000 à 20 000 ฿ selon le quartier ; les maisons coûtent un peu plus cher), puis construis dessus. Dans l’atelier, fabrique tout ce qu’il faut à une maison : <b>lit, douche, cuisine, télé, garage</b>, murs, sol et <b>toit en tôle</b> — le toit disparaît quand tu entres chez toi.</p>
       <p><b>Compte et sauvegarde en ligne :</b> sur le site hébergé, crée un compte (pseudo + mot de passe) : ta partie est enregistrée <b>automatiquement</b> toutes les 15 s sur le serveur, dans une base permanente. Tu te reconnectes <b>là où tu t’étais arrêté</b> (position, argent, missions, bâtiments, gang…), seul ou en multi, depuis n’importe quel appareil. « Jouer sans compte » garde la sauvegarde sur cet appareil seulement.</p>
@@ -5728,13 +5728,14 @@ function nearInteract(){
  for(const dd of debris)if(d2(dd.k%W+.5,((dd.k/W)|0)+.5,player.x,player.y)<1.4*1.4)return{t:'debris',d:dd,label:'RAMASSER'};
  {const lo=(typeof lootNear==='function')?lootNear():null;if(lo)return{t:'loot',o:lo,label:lo.t==='tole'?'RAMASSER LA TÔLE':'RAMASSER LES PIERRES'};}
  for(const c of cars)if(c.kind==='wreck'&&!c.target){const[x,y]=carPos(c);if(d2(x,y,player.x,player.y)<1.7*1.7)return{t:'wreck',c,label:'FOUILLER'};}
+ {const ps=(typeof plotCaisseNear==='function')?plotCaisseNear():null;if(ps&&!inside)return{t:'plotshop',pl:ps,label:'CAISSE'};}
  {const pm=(typeof plotNearOwned==='function')?plotNearOwned():null;if(pm&&!inside)return{t:'plotmgr',pl:pm,label:'GÉRER LE TERRAIN'};}
  return null;
 }
 function doInteract(it){
  if(it.t==='leavepax'){paxExit();return;}
   if(it.t==='stoptaxi'){endTaxiRide(false);return;}
- if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
+ if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotshop'){plotShop(it.pl);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
  if(it.t==='enter'){enterBuilding(it.d);return;}
  if(it.t==='sunset'){sunsetStart(it.sp);return;}
  if(it.t==='npc')talk(it.n);
@@ -6963,8 +6964,8 @@ function buyN(titre,prixU,quoi,fn,plafond){
     money-=v*prixU;for(let i=0;i<v;i++)fn();save();
     toast(quoi+' \u00d7'+v+' (-'+(v*prixU)+' \u0e3f)');}])
    .concat([['Annuler',()=>{}]]));}
-function useObj(o){
- const t=inside?inside.type:'house';
+function useObj(o,tOv){
+ const t=tOv||(inside?inside.type:'house');
  if(o.c==='$'){ouvrirCaisse();return;}
  if(inside&&t==='house'&&!inside.own&&o.c!=='V'){toast('Achète d\'abord la maison (panneau V)');return;}
  switch(o.c){
@@ -7186,7 +7187,7 @@ function drawGarageFronts(inV){
  }}
 // sauvegarde des nouveautés
 function extraSave(o){o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day};o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.lease=lease;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
-function extraLoad(s){if(!s)return;if(s.plk&&typeof s.plk==='object')PLK=s.plk;if(s.pln&&typeof s.pln==='object')PLN=s.pln;if(isFinite(s.plw))PLWEEK=s.plw;if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x;player.y=+s.pos.y;}if(s.gang&&typeof s.gang==='object'){const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(s.lease)lease=s.lease;if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
+function extraLoad(s){if(!s)return;if(s.plk&&typeof s.plk==='object')PLK=s.plk;if(s.pln&&typeof s.pln==='object'){PLN=s.pln;plnMigrate();}if(isFinite(s.plw))PLWEEK=s.plw;if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x;player.y=+s.pos.y;}if(s.gang&&typeof s.gang==='object'){const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(s.lease)lease=s.lease;if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
  if(typeof s.time==='number'&&s.time>0&&isFinite(s.time))time=s.time;
  vehLoad(s.veh);
  if(s.braqV&&typeof s.braqV==='object')braqVide=s.braqV;
@@ -8699,9 +8700,9 @@ function vehSave(){
  for(const c of cars){if(!c.owned&&!c.mine)continue;if(c.kind==='traffic'||c.kind==='cop')continue;
   const[x,y]=carPos(c);
   L.push({t:'car',x:Math.floor(x),y:Math.floor(y),dir:c.dir|0,hp:c.hp??100,col:c.color,
-   taxi:!!c.taxi,tuk:!!c.tuk,sport:!!c.sport,cop:!!c.copLook,ep:c.kind==='wreck'?1:0,
+   taxi:!!c.taxi,tuk:!!c.tuk,sport:!!c.sport,cop:!!c.copLook,own:c.owned?1:0,ep:c.kind==='wreck'?1:0,
    chez:c.chez,parkN:c.parkN,depuis:c.depuis});}
- for(const b of bikes){if(!b.owned&&!b.mine)continue;
+ for(const b of bikes){if(b.fixed||(!b.owned&&!b.mine))continue;
   L.push({t:'bike',x:Math.floor(b.x),y:Math.floor(b.y),col:b.color,moto:!!b.moto,own:b.owned?1:0});}
  // le véhicule sous nos fesses au moment où l'on sauvegarde
  if(player.car&&!player.car.boat){const c=player.car;
@@ -8713,9 +8714,10 @@ function vehLoad(L){
  if(!Array.isArray(L))return;
  for(const v of L){
   if(!inB(v.x,v.y))continue;
+  if(v.t==='bike'&&typeof ISL!=='undefined'&&ISL.cx&&Math.abs(v.y-ISL.cy)<=1&&v.x>=ISL.cx-32&&v.x<=ISL.cx+32)continue;
   if(v.t==='bike'){{const ow=v.own!==0;bikes.push({x:v.x+0.5,y:v.y+0.5,color:v.col,moto:!!v.moto,owned:ow,mine:ow?1:0});}continue;}
   const c=addCar(v.ep?'wreck':'parked',v.x,v.y,v.dir|0,v.col);
-  c.hp=v.hp??100;c.taxi=!!v.taxi;c.tuk=!!v.tuk;c.sport=!!v.sport;c.copLook=!!v.cop;c.owned=true;c.mine=1;
+  c.hp=v.hp??100;c.taxi=!!v.taxi;c.tuk=!!v.tuk;c.sport=!!v.sport;c.copLook=!!v.cop;c.owned=v.own!==0;c.mine=1;
   if(v.chez!=null)c.chez=v.chez;
   if(v.parkN!=null){c.parkN=v.parkN;c.depuis=v.depuis??dayNow();}}}
 
@@ -8761,7 +8763,7 @@ function mesVehicules(){
   const[x,y]=carPos(c);
   L.push({x,y,col:c.color,dir:c.dir|0,moto:false,ep:c.kind==='wreck',
    chez:c.chez!=null,park:c.parkN!=null,hp:c.hp??100,c});}
- for(const b of bikes){if(!b.owned&&!b.mine)continue;
+ for(const b of bikes){if(b.fixed||(!b.owned&&!b.mine))continue;
   L.push({x:b.x,y:b.y,col:b.color,dir:0,moto:!!b.moto,ep:false,chez:false,park:false,hp:100,b});}
  return L;}
 // une petite voiture vue de dessus, orientée comme elle est garée
@@ -9856,7 +9858,7 @@ function drawFerry(f){
  if(FER_DOCKED.has(f.st)){putMot(cx-9,cy-18,' FERRY '+f.load+'/'+FERRY.cap+' · '+FERRY.fare+' ฿ ',C(0,0,0),C(255,215,40),true);}}
 // 2-roues sur l'île : quelques scooters et vélos près de la grand-rue
 function ferryBikes(){if(!ISL.cx)return;const cols=['#c0392b','#111111','#2e86de','#f39c12','#16a085','#ffffff'];
- for(let i=0;i<9;i++){const x=ISL.cx-30+i*7;bikes.push({x:x+.5,y:ISL.cy+.5,dir:1,color:cols[i%cols.length],moto:i%2===0,owned:true,fixed:true});}}
+ for(let i=0;i<9;i++){const x=ISL.cx-30+i*7;bikes.push({x:x+.5,y:ISL.cy+.5,dir:1,color:cols[i%cols.length],moto:i%2===0,fixed:true});}}
 var FERRY_INIT=false;
 // sécurité : une sauvegarde faite en pleine mer ne doit pas laisser le joueur dans l'eau
 setTimeout(()=>{try{const k=Math.floor(player.y)*W+Math.floor(player.x);if(!player.car&&!player.ride&&tile[k]===WATER&&ISL.fm){const P=ISL.fm.land;player.x=P.x+.5;player.y=P.y+.5;}}catch(e){}},300);
@@ -9865,19 +9867,30 @@ setTimeout(()=>{try{const k=Math.floor(player.y)*W+Math.floor(player.x);if(!play
 //  et chaque semaine le terrain rapporte (moins les salaires). Prix selon l'emplacement et la nature.
 // =====================================================================
 var PLN={},PLWEEK=-1,PLLOG=null;
+// natures = les mêmes commerces que sur la carte ; chaque terrain exploité a une CAISSE (Z) où l'on peut se servir en client
+// ty : type de commerce (menu identique à celui du bâtiment) ; code : objet utilisé (Z caisse, M machine, N tatoueur, Q bar, R chambre, G salle, A arcade, E ciné)
 const NAT={
  libre:{n:'Terrain libre (je construis moi-même)',c:'Libre',pm:1.0,rev:0,slots:0,urb:0},
- riz:{n:'Rizière',c:'Rizière',pm:0.7,rev:900,slots:2,urb:0},
- fruit:{n:'Verger / plantation',c:'Verger',pm:0.9,rev:1300,slots:2,urb:0},
- elevage:{n:'Élevage',c:'Élevage',pm:1.0,rev:1700,slots:3,urb:0},
- poisson:{n:'Pisciculture',c:'Pisciculture',pm:1.1,rev:2000,slots:3,urb:0},
- parking:{n:'Parking',c:'Parking',pm:0.8,rev:1100,slots:1,urb:1},
- atelier:{n:'Atelier / entrepôt',c:'Atelier',pm:1.2,rev:2200,slots:3,urb:1},
- commerce:{n:'Boutique / marché',c:'Boutique',pm:1.4,rev:2600,slots:2,urb:1},
- bar:{n:'Bar de plage',c:'Bar',pm:1.5,rev:3000,slots:3,urb:1},
- resto:{n:'Restaurant',c:'Restaurant',pm:1.6,rev:3400,slots:4,urb:1},
- hotel:{n:'Hôtel / bungalows',c:'Hôtel',pm:2.0,rev:4800,slots:5,urb:1}};
-const NAT_TAG={PLAGE:{hotel:.5,bar:.5,resto:.5,commerce:.2},PORT:{poisson:.5,atelier:.5,commerce:.2},PANORAMA:{hotel:.4,resto:.3,bar:.2},JUNGLE:{fruit:.4,elevage:.4,riz:.2}};
+ snack:{n:'Snack',c:'Snack',pm:0.9,rev:1500,slots:2,ty:'SNACK',code:'Z',bg:[214,160,96],dc:'(o)',dcc:[255,200,60]},
+ nouilles:{n:'Nouilles',c:'Nouilles',pm:0.9,rev:1700,slots:2,ty:'NOUILLES',code:'Z',bg:[206,150,84],dc:'~~~',dcc:[255,240,200]},
+ resto:{n:'Restaurant (pad thai)',c:'Restaurant',pm:1.5,rev:3300,slots:4,ty:'PAD THAI',code:'Z',bg:[176,128,82],dc:'(o)',dcc:[250,250,245]},
+ seven:{n:'7-Eleven',c:'7-Eleven',pm:1.3,rev:2800,slots:3,ty:'7-ELEVEN',code:'Z',bg:[236,236,232],dc:'[#]',dcc:[255,138,31]},
+ laverie:{n:'Laverie',c:'Laverie',pm:1.0,rev:1900,slots:2,ty:'LAVERIE',code:'M',bg:[200,214,226],dc:'(M)',dcc:[80,120,170]},
+ tatoo:{n:'Tatoueur',c:'Tatoueur',pm:1.1,rev:2300,slots:2,ty:'TATOO',code:'N',bg:[70,60,78],dc:'@&฿',dcc:[255,90,140]},
+ bar:{n:'Bar',c:'Bar',pm:1.5,rev:3000,slots:3,ty:'BAR',code:'Q',bg:[190,148,100],dc:'Y',dcc:[255,120,200]},
+ motel:{n:'Motel',c:'Motel',pm:1.8,rev:4200,slots:4,ty:'MOTEL',code:'R',bg:[226,210,172],dc:'[ ]',dcc:[200,70,50]},
+ gym:{n:'Salle de sport',c:'Salle de sport',pm:1.2,rev:2400,slots:3,ty:'GYM',code:'G',bg:[130,134,146],dc:'o-o',dcc:[235,235,240]},
+ arcade:{n:'Arcade',c:'Arcade',pm:1.3,rev:2600,slots:3,ty:'ARCADE',code:'A',bg:[44,40,70],dc:'[A]',dcc:[255,176,0]},
+ cine:{n:'Cinéma',c:'Cinéma',pm:1.7,rev:3600,slots:4,ty:'CINE',code:'E',bg:[60,36,44],dc:'h h',dcc:[200,60,60]},
+ brico:{n:'Brico',c:'Brico',pm:1.1,rev:2100,slots:3,ty:'BRICO',code:'Z',bg:[190,170,130],dc:'[=]',dcc:[120,90,50]},
+ ferrailleur:{n:'Ferrailleur',c:'Ferrailleur',pm:1.0,rev:2000,slots:2,ty:'FERRAILLEUR',code:'Z',bg:[124,126,134],dc:'[#]',dcc:[200,150,90]},
+ armes:{n:'Armurerie',c:'Armurerie',pm:1.6,rev:3400,slots:3,ty:'ARMES',code:'Z',bg:[82,86,70],dc:'-=-',dcc:[220,220,200]},
+ pharma:{n:'Pharmacie',c:'Pharmacie',pm:1.3,rev:2500,slots:3,ty:'HOPITAL',code:'Z',bg:[230,240,236],dc:'[+]',dcc:[60,170,110]},
+ garage:{n:'Garage',c:'Garage',pm:1.3,rev:2700,slots:3,ty:'GARAGE',code:'garage',bg:[150,152,160],dc:'|=|',dcc:[255,210,60]}};
+for(const k in NAT)if(k!=='libre')NAT[k].urb=1;
+const NAT_OLD={riz:'snack',fruit:'snack',elevage:'nouilles',poisson:'resto',parking:'garage',atelier:'brico',commerce:'seven',hotel:'motel'};
+const NAT_TAG={PLAGE:{motel:.5,bar:.5,resto:.5,snack:.3,cine:.2},PORT:{ferrailleur:.5,brico:.4,garage:.4,bar:.2},PANORAMA:{motel:.4,resto:.3,bar:.3},JUNGLE:{gym:.3,tatoo:.3,snack:.2}};
+function plnMigrate(){for(const id in PLN){const e=PLN[id];if(e&&NAT_OLD[e.nat])e.nat=NAT_OLD[e.nat];if(e&&!NAT[e.nat])e.nat='libre';}}
 const SNOMS=['Somchai','Nok','Malee','Anan','Pim','Chai','Dao','Ploy','Tong','Kiet','Noi','Arm','Fah','Ton','Bua','Mook','Por','Aom','Jan','Gop'];
 const SFEM=new Set(['Nok','Malee','Pim','Dao','Ploy','Noi','Fah','Bua','Mook','Aom','Jan']);
 function plotCenter(p){return{x:p.x+p.w/2,y:p.y+p.h/2};}
@@ -9959,22 +9972,34 @@ function plotsTick(dt){
  if(gross||wages){PLLOG='Bilan de la semaine : +'+gross+' ฿ de recettes, −'+wages+' ฿ de salaires = '+(gross-wages>=0?'+':'')+(gross-wages)+' ฿ en banque.'+(quit.length?' Faute d’argent, le personnel de '+quit.length+' terrain(s) a démissionné.':'');
   toast('💰 '+PLLOG,6500);sfx('coin');saveGame();}}
 // ---------- décor des terrains exploités (dessiné dans la tuile) ----------
+function caisseOf(pl){return{x:pl.x+Math.floor(pl.w/2),y:pl.y+pl.h-2};}
+function plotCaisseNear(){
+ const px=player.x,py=player.y;
+ for(const p of plots){if(!ownedPlots.has(p.id))continue;const e=PLN[p.id];if(!e||e.nat==='libre')continue;const c=caisseOf(p);
+  if(d2(c.x+.5,c.y+.5,px,py)<1.9*1.9)return p;}return null;}
+function plotShop(pl){
+ const e=PLN[pl.id],N=NAT[e.nat];
+ if(!e.staff.length){toast('Personne à la caisse : embauche un employé (touche E sur le terrain, loin de la caisse).',3200);return;}
+ if(N.code==='garage'){plotGarage(pl);return;}
+ useObj({c:N.code},N.ty);}
+function plotGarage(pl){
+ const c=caisseOf(pl),spot=()=>findCellAt(c.x+.5,c.y+.5,t=>isRoad(t),1,8)||{x:c.x,y:c.y+1};
+ menu('GARAGE','Le mécano s\'essuie les mains : « Qu\'est-ce que je peux faire pour toi ? »',[
+  ['Repeinture express 100 ฿ (efface tes étoiles)',()=>{if(stars===0){toast('Tu n\'es pas recherché');return;}buy(100,()=>{stars=0;},'Les flics ont perdu ta trace');}],
+  ['Voiture d\'occasion 600 ฿',()=>buy(600,()=>{const p=spot();player.x=p.x+.5;player.y=p.y+.5;player.car={heading:0,speed:0,color:rnd(CAR_COLORS),hp:100,cop:false,taxi:false,owned:true};},'Voiture achetée, elle est à toi')],
+  ['Moto 1200 ฿',()=>buy(1200,()=>{player.bike={heading:0,speed:0,color:'#c0392b',owned:true,moto:true};},'Moto achetée !')],
+  ['Voiture de sport 2500 ฿',()=>buy(2500,()=>{const p=spot();player.x=p.x+.5;player.y=p.y+.5;player.car={heading:0,speed:0,color:rnd(SPORT_COLS),hp:100,cop:false,taxi:false,owned:true,sport:true};},'Voiture de sport achetée !')]]);}
 function natureFx(x,y,k,nat){
- const X=x*TW,Y=y*TH,v=(i,r)=>hash(X+i+31,Y+r+17);
- const fill=(bg)=>{for(let r=0;r<TH;r++)for(let i=0;i<TW;i++)put(X+i,Y+r,' ',0,bg);};
- const each=f=>{for(let r=0;r<TH;r++)for(let i=0;i<TW;i++)f(i,r,v(i,r));};
- switch(nat){
-  case'riz':each((i,r,h)=>{const w=r%2===0;put(X+i,Y+r,w?'~':(h<0.5?'"':'\''),w?C(120,175,215):C(46,130,50),w?C(86,150,190):C(116,176,84));});break;
-  case'fruit':fill(C(112,168,84));each((i,r,h)=>{if(h>0.93)put(X+i,Y+r,'*',C(250,150,40),KEEP);else if(h>0.5)put(X+i,Y+r,'"',C(52,120,48),KEEP);});if((x+y)%2===0){putS(X+2,Y+1,'(Y)',C(30,100,40),C(112,168,84));put(X+3,Y+2,'|',C(110,70,40),KEEP);}break;
-  case'elevage':fill(C(150,178,100));each((i,r,h)=>{if(h>0.7)put(X+i,Y+r,h>0.9?'w':',',C(90,130,60),KEEP);});if(hash(x*3,y*5)<0.3)putS(X+2,Y+2,'(M)',C(60,40,30),C(236,236,232));break;
-  case'poisson':each((i,r,h)=>{const wv=Math.sin((X+i)*0.5+(Y+r)*1.2+time*1.5);put(X+i,Y+r,wv>0.6?'~':' ',C(190,225,250),C(54+wv*8,128+wv*10,184));});if(hash(x*7,y*3)<0.3)putS(X+2,Y+2,'><>',C(255,210,120),KEEP);break;
-  case'parking':fill(C(74,76,84));for(let r=0;r<TH;r++)put(X,Y+r,'|',C(235,235,225),KEEP);put(X+TW-1,Y+1,'P',C(120,170,230),KEEP);break;
-  case'atelier':fill(C(124,126,134));each((i,r,h)=>{if(h>0.96)put(X+i,Y+r,'.',C(80,82,90),KEEP);});if(hash(x*5,y*9)<0.3)putS(X+1,Y+1,'[#][#]',C(150,110,60),C(190,150,90));break;
-  case'commerce':fill(C(176,172,164));if((x+y)%3===0){putS(X+1,Y+1,'[===]',C(255,255,255),C(220,70,60));putS(X+1,Y+2,'|$$$|',C(60,40,30),C(230,200,140));}break;
-  case'bar':fill(C(196,154,102));each((i,r,h)=>{if(h>0.95)put(X+i,Y+r,'!',C(60,170,90),KEEP);});if((x+y)%3===0){putS(X+1,Y+1,'(o)',C(255,215,40),C(110,70,40));put(X+5,Y+1,'Y',C(255,120,200),KEEP);}break;
-  case'resto':fill(C(180,132,84));if((x+y)%2===0){putS(X+2,Y+1,'(o)',C(250,250,245),C(140,96,56));put(X+1,Y+2,'h',C(90,60,30),KEEP);put(X+5,Y+2,'h',C(90,60,30),KEEP);}break;
-  case'hotel':fill(C(226,210,172));if((x+y)%3===0){putS(X+1,Y,'/^^^^^\\',C(200,70,50),KEEP);putS(X+1,Y+1,'|[ ][ ]|',C(255,255,240),C(236,222,190));}break;
- }}
+ const N=NAT[nat];if(!N||!N.bg)return;
+ const X=x*TW,Y=y*TH,v=(i,r)=>hash(X+i+31,Y+r+17),B=N.bg,bg=C(B[0],B[1],B[2]),dk=C(B[0]*0.6,B[1]*0.6,B[2]*0.6),dc=N.dcc?C(N.dcc[0],N.dcc[1],N.dcc[2]):C(255,255,255);
+ for(let r=0;r<TH;r++)for(let i=0;i<TW;i++){const h=v(i,r);put(X+i,Y+r,h<0.07?'.':(((i+r)&1)&&h<0.2?',':' '),dk,bg);}
+ const pl=plots[plotOf[k]],cs=pl?caisseOf(pl):null;
+ if(cs&&cs.x===x&&cs.y===y){ // la CAISSE : comptoir + Z + caissier
+  const cb=C(120,82,46),cf=C(250,220,120);
+  putS(X,Y,'[=====]',cb,C(176,128,76));putS(X,Y+1,'|=[Z]=|',cf,C(110,74,40));put(X+3,Y+1,'Z',C(40,40,40),C(255,215,60));putS(X,Y+2,'|__o__|',cb,C(176,128,76));
+  const bl=Math.floor(time*2)%2;put(X+3,Y+3,bl?'^':'.',C(255,255,200),KEEP,true);return;}
+ if((x+y)%3===0&&N.dc)putS(X+2,Y+1,N.dc,dc,bg);
+}
 function drawStaff(inV){
  for(const p of plots){const e=PLN[p.id];if(!e||!e.staff.length||!ownedPlots.has(p.id))continue;
   if(!inV(p.x+p.w/2,p.y+p.h/2,p.w+3))continue;
