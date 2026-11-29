@@ -10207,7 +10207,7 @@ function plotsTick(dt){
 // ---------- décor des terrains exploités (dessiné dans la tuile) ----------
 function caisseOf(pl){return{x:pl.x+Math.floor(pl.w/2),y:pl.y+pl.h-2};}
 function plotCaisseNear(){
- const px=player.x,py=player.y;
+ if(!PLN)return null;const px=player.x,py=player.y;
  for(const p of plots){if(!ownedPlots.has(p.id))continue;const e=PLN[p.id];if(!e||e.nat==='libre')continue;const c=caisseOf(p);
   if(d2(c.x+.5,c.y+.5,px,py)<1.9*1.9)return p;}return null;}
 function plotShop(pl){
