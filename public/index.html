@@ -435,7 +435,7 @@ function shiftWorld(){
  for(const z of INDZ){z[0]+=OX;z[1]+=OY;z[2]+=OX;z[3]+=OY;}
  mv(policeDoor,'x','y');mv(hospDoor,'x','y');if(agenceDoor)mv(agenceDoor,'x','y');
  for(const d of DOCKS)mv(d,'x','y');
- ISL.cx+=OX;ISL.cy+=OY;for(const k of['ferry','dock','fm','land']){const o=ISL[k];if(!o)continue;mv(o,'x','y');mv(o,'wx','wy');if(o.land)mv(o.land,'x','y');}
+ ISL.cx+=OX;ISL.cy+=OY;for(const k of['ferry','dock','fm','land']){const o=ISL[k];if(!o)continue;mv(o,'x','y');if(typeof o.wx==='number')o.wx+=OX;if(typeof o.wy==='number')o.wy+=OY;if(o.land)mv(o.land,'x','y');}
  for(const arr of[lamps,strees,mobilier,toits,medkits,vinv])for(const o of arr)mv(o,'x','y');
  RIVD=null;RIVT=null;BRGC=null;
 }
@@ -878,7 +878,9 @@ function genProvinces(){
   const north=seg(gN1,OY+3,gN1,OY-1).concat(rN1,seg(T1.x-31,T1.y,T1.x+31,T1.y),rN12,seg(T2.x-31,T2.y,T2.x+31,T2.y));
   const east=seg(xr,gE2,eX,gE2).concat(rE2,seg(T3.x-31,T3.y,T3.x+31,T3.y),rE3);
   const east2=seg(xr+1,gE1-9,xr+1,gE1).concat(seg(xr,gE1,eX,gE1),rE1.slice(0,near(rE1,eX+65,gE1)+1),rN2b.slice().reverse(),seg(T2.x+31,T2.y,T2.x,T2.y));
-  PBUS=[{n:6,col:'#16a085',pts:west,ctr:[[T1.x,T1.y]]},{n:7,col:'#c0392b',pts:north,ctr:[[T1.x,T1.y],[T2.x,T2.y]]},{n:8,col:'#d35400',pts:east,ctr:[[T3.x,T3.y]]},{n:9,col:'#8e44ad',pts:east2,ctr:[[T2.x,T2.y]]}];}
+  PBUS=[{n:6,col:'#16a085',pts:west,ctr:[[T1.x,T1.y]]},{n:7,col:'#c0392b',pts:north,ctr:[[T1.x,T1.y],[T2.x,T2.y]]},{n:8,col:'#d35400',pts:east,ctr:[[T3.x,T3.y]]},{n:9,col:'#8e44ad',pts:east2,ctr:[[T2.x,T2.y]]}];
+  {const ia=rN2.findIndex(p=>p[1]<=AIRP.y+12),air=seg(gN2,OY+3,gN2,OY-1).concat(rN2.slice(0,Math.max(2,ia)),seg(gN2+3,AIRP.y+11,AIRP.x+58,AIRP.y+11),seg(AIRP.x+58,AIRP.y+11,AIRP.x+32,AIRP.y+10));
+   PBUS.push({n:10,col:'#00a8e8',pts:air,ctr:[[AIRP.x+32,AIRP.y+10]]});}}
  // ---- 8. raccord avec la grille : aucune voiture de la ville ne s'engage sur les routes de campagne ----
  for(let y=OY;y<OY+CITYH0;y++){for(const x of[OX,OX+W0-1]){const k=y*W+x,o=x===OX?-1:1;if(inB(x+o,y)&&isRoad(tile[y*W+x+o]))lane[k]&=(o<0?~8:~2);}}
  for(let x=OX;x<OX+W0;x++){const k=OY*W+x;if(isRoad(tile[(OY-1)*W+x]))lane[k]&=~1;}
@@ -1630,7 +1632,7 @@ function tukMenu(c){
  opts.push({label:g?`🛺 Course (${price} ฿)`:'🛺 Course (pose un GPS)',fn:()=>{
   if(!g){toast('Pose d\'abord un point GPS sur la CARTE');return;}if(dist<6){toast('C\'est juste à côté, va à pied !');return;}
   if(stars>0){toast('Le chauffeur refuse : la police te cherche !');return;}if(money<price){toast('Pas assez d\'argent');return;}
-  money-=price;save();startTaxiRide(c,g);if(taxiRide)taxiRide.tuk=true;}});
+  money-=price;if(startTaxiRide(c,g)===false){money+=price;save();return;}save();if(taxiRide)taxiRide.tuk=true;}});
  if(mafiaRel>=2)opts.push({label:'🐯 Conduire pour les Tigres',fn:()=>{takeCar(c,{job:true});toast('Le tuk-tuk est à toi pour la soirée. Les Tigres prennent 20 % des courses.',2800);}});
  opts.push({label:'😈 Voler le tuk-tuk',fn:()=>{takeCar(c,{steal:true});crime(1,16,'Vol de tuk-tuk !');setTimeout(()=>{mafAdj(-1,'Ce tuk-tuk appartenait aux Tigres du Boss');kidnapT=20+Math.random()*20;},600);}});
  opts.push({label:'Laisser'});
@@ -6366,11 +6368,13 @@ const RIVER={path:[],piers:[],boats:[],lines:[]};
  // ---- ligne 1 : le Chao Phraya, du nord de la carte jusqu'à la mer ----
  {let st=-1;for(let y=0;y<24&&st<0;y++)for(let x=OX+70;x<OX+130;x++){const k=y*W+x;if(tile[k]===WATER&&DS[k]>=2){st=k;break;}}
   if(st>=0){const P=route(st,k=>((k/W)|0)>=CITYH+BEACH+2,40);
-   if(P){const L={name:'Chao Phraya Express',col:'#ff8a1f',path:smooth(P),piers:[],boats:[]};
+   if(P){ // le fleuve s'arrête aux portes de la ville : un bateau ne traverse jamais les rues ni les immeubles
+    {let cut=P.length;for(let j=1;j<P.length-3;j++){const wet=q=>{const v=tile[Math.floor(q[1])*W+Math.floor(q[0])];return v===WATER||v===DOCK;};if(!wet(P[j])&&!wet(P[j+1])&&!wet(P[j+2])&&P[j][1]>OY-12){cut=j;break;}}P.length=Math.max(30,cut);}
+    const L={name:'Chao Phraya Express',col:'#ff8a1f',path:smooth(P),piers:[],boats:[]};
     const names=['Nonthaburi','Phra Arthit','Tha Chang','Tha Tien','Wat Arun','Ratchawong','Si Phraya','Oriental','Sathorn','Asiatique','Khlong Toei','Bang Krachao','Phra Pradaeng','Pak Nam','Bang Sue','Khlong San','Thon Buri','Bang Khun Thian','Tha Phra','Wat Kalayanamit'];
     addPiers(L,names,38,6,1e9,CITYH);addBoats(L,3,70000);lines.push(L);}}}
  // ---- lignes 2 et 3 : les rivières des provinces (Tha Chin à l'ouest, Bang Pakong à l'est), puis la côte jusqu'à la ville ----
- {const mouth=lines[0]&&lines[0].path[lines[0].path.length-1];const mx=mouth?mouth[0]:OX+W0/2;
+ {const mx=OX+W0/2;
   const mk=(x0,x1,name,col,names,dxEnd,id0)=>{
    // cible : l'eau juste au large de la plage, à côté de l'embouchure
    const tx=Math.round(mx+dxEnd);let tk=-1;for(let y=CITYH+2;y<CITYH+BEACH+12&&tk<0;y++){const k=y*W+tx;if(tile[k]===WATER&&DS[k]>=2)tk=k;}
@@ -6386,7 +6390,7 @@ const RIVER={path:[],piers:[],boats:[],lines:[]};
   mk(15,70,'Tha Chin Express','#2ec4b6',['Nakhon Pathom','Ban Pong','Sam Phran','Ratchaburi','Samut Sakhon','Krathum Baen','Mahachai','Tha Chalom'],-16,71000);
   mk(W-70,W-2,'Bang Pakong Express','#c77dff',['Nakhon Nayok','Ongkharak','Chachoengsao','Bang Pakong','Bang Nam Priao','Lat Krabang','Bang Plee','Samut Prakan'],16,72000);}
  // la ligne du fleuve a aussi un ponton au débouché, entre les deux plages
- {const L=lines[0];if(L){const e=L.path[L.path.length-1],b=bankOf(e[0],e[1],7);if(b&&!L.piers.some(p=>p.x===b.x&&p.y===b.y))L.piers.push({i:L.path.length-3,x:b.x,y:b.y,wx:b.wx,wy:b.wy,name:'Port de Bangkok',line:L});}}
+ {const L=lines[0];if(L){const e=L.path[L.path.length-1],b=bankOf(e[0],e[1],7);if(b&&!L.piers.some(p=>Math.abs(p.x-b.x)+Math.abs(p.y-b.y)<6))L.piers.push({i:L.path.length-3,x:b.x,y:b.y,wx:b.wx,wy:b.wy,name:'Terminus Nord',line:L});}}
  // un ponton doit mener quelque part : on le garde seulement si la berge rejoint une route à pied
  {const reach=p=>{const k0=p.y*W+p.x,seen=new Set([k0]),q=[k0];for(let h=0;h<q.length&&h<4000;h++){const k=q[h];if(isRoad(tile[k]))return true;const x=k%W,y=(k/W)|0;
    for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d];if(!inB(nx,ny))continue;const n=ny*W+nx;if(seen.has(n)||carSolid(tile[n]))continue;seen.add(n);q.push(n);}}return false;};
@@ -6436,8 +6440,7 @@ function hailTaxi(c){
  const dist=Math.hypot(g.x-player.x,g.y-player.y),price=5+Math.round(dist*0.6);
  if(dist<6){toast('C\'est juste à côté, va à pied !');return;}
  showTalk('TAXI',`Direction : ${g.kind==='pin'?'ton point GPS':g.kind==='mission'?'ta mission':g.kind==='job'?'la livraison':g.kind==='taxi'?'ton client':'le job'} (~${Math.round(dist*4)} m).<br>Prix de la course : <b style="color:#ffd000">${price} ฿</b>`,[
-  {label:'Payer et partir',fn:()=>{if(money<price){toast('Pas assez d\'argent');return;}money-=price;save();
-   startTaxiRide(c,g);}},
+  {label:'Payer et partir',fn:()=>{if(money<price){toast('Pas assez d\'argent');return;}money-=price;if(startTaxiRide(c,g)===false)money+=price;save();}},
   {label:'Non merci'}]);
 }
 // service de taxi quand le joueur conduit un taxi
@@ -8052,12 +8055,16 @@ function takeOutVehicle(i){
 let taxiRide=null;
 function startTaxiRide(c,g){
  const[cx,cy]=carPos(c),sx=Math.floor(cx),sy=Math.floor(cy);
- let tgt=null,bd=1e9;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=g.x+dx,y=g.y+dy;if(!inB(x,y))continue;const k=y*W+x;if(isRoad(tile[k])&&lane[k]){const v=dx*dx+dy*dy;if(v<bd){bd=v;tgt={x,y};}}}
- let path=tgt?computeRoute(tgt.x,tgt.y,sx,sy,true,true):[];if(tgt&&path.length<2)path=computeRoute(tgt.x,tgt.y,sx,sy,true);
- if(path.length<2){toast('Le chauffeur ne trouve pas la route…');return;}
+ // exception : l'aéroport est desservi par les taxis (routes de campagne comprises)
+ const air=!!AIRP&&g.x>AIRP.x-8&&g.x<AIRP.x+AIRP.w+8&&g.y>AIRP.y-8&&g.y<AIRP.y+AIRP.h+4;
+ let tgt=null,bd=1e9;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=g.x+dx,y=g.y+dy;if(!inB(x,y))continue;const k=y*W+x;if(isRoad(tile[k])&&(lane[k]||air)){const v=dx*dx+dy*dy;if(v<bd){bd=v;tgt={x,y};}}}
+ let path=tgt?computeRoute(tgt.x,tgt.y,sx,sy,true,true):[];
+ if(tgt&&path.length<2&&air)path=computeRoute(tgt.x,tgt.y,sx,sy,false,true);
+ if(tgt&&path.length<2)path=computeRoute(tgt.x,tgt.y,sx,sy,true);
+ if(path.length<2){toast('Le chauffeur ne trouve pas la route… tu n\'es pas débité');return false;}
  cars.splice(cars.indexOf(c),1);player.car=null;player.bike=null;
  taxiRide={c,path,i:0,t:0,wait:0,dest:g};routeFor='';
- toast('En route ! Le taxi t\'emmène (ARRÊTER pour descendre)',2600);
+ toast('En route ! Le taxi t\'emmène (ARRÊTER pour descendre)',2600);return true;
 }
 function taxiRidePos(){const R=taxiRide,P=R.path,a=P[R.i],b=P[Math.min(R.i+1,P.length-1)];
  const ax=a%W,ay=(a/W)|0,bx=b%W,by=(b/W)|0;return[ax+(bx-ax)*R.t+.5,ay+(by-ay)*R.t+.5,bx-ax,by-ay];}
