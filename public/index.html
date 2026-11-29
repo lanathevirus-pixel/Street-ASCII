@@ -680,7 +680,7 @@ function carveWater(){
 //  rivières, forêts, cocoteraies, routes sinueuses, trois petits bourgs et quelques terrains à bâtir.
 //  Tout se génère APRÈS le décalage de la ville (shiftWorld) : coordonnées globales ici.
 // =====================================================================
-var COCO=null,PROVR=[],PBUS=[];
+var COCO=null,PROVR=[],PBUS=[],PFARMS=[];
 function vnoise(x,y,sc,seed){const X=x/sc,Y=y/sc,i=Math.floor(X),j=Math.floor(Y),fx=X-i,fy=Y-j,
  a=hash(i+seed*131,j+seed*17),b=hash(i+1+seed*131,j+seed*17),c=hash(i+seed*131,j+1+seed*17),d=hash(i+1+seed*131,j+1+seed*17),
  u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
@@ -693,7 +693,7 @@ function splinePts(P,step){const out=[];if(P.length<2)return P.slice();
              0.5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)]);}}
  out.push(P[P.length-1].slice());return out;}
 function genProvinces(){
- COCO=new Uint8Array(W*H);
+ COCO=new Uint8Array(W*H);PFARMS=[];
  const inCity=(x,y)=>x>=OX&&x<OX+W0&&y>=OY&&y<OY+HL;
  const shoreG=x=>CITYH+3+Math.round(1.6*Math.sin((x-OX)/9)+1.1*Math.sin((x-OX)/4.3));
  const RV=new Uint8Array(W*H),RM=new Uint8Array(W*H),KEEP_=new Uint8Array(W*H);
@@ -791,7 +791,7 @@ function genProvinces(){
    if((x-x0)%3===1&&(y-y0)%3===1&&y<y0+h-5){tile[k]=TREE;COCO[k]=1;}
    else if((x-x0)%3===1&&y>=y0+h-1){tile[k]=PATH;}}
   flat(x0+Math.floor(w/2)-5,y0+h-6,11,7,PATH);
-  putB(x0+Math.floor(w/2)-3,y0+h-6,7,4,5+(x0%4),'COCOTERAIE',1);};
+  putB(x0+Math.floor(w/2)-3,y0+h-6,7,4,5+(x0%4),'COCOTERAIE',1);PFARMS.push({x0,y0,w,h,b:buildings[buildings.length-1]});};
  farm(OX-62,gW1+95,30,22);farm(OX-42,gW1-36,26,18);farm(eX+60,gE1-34,28,20);farm(eX+64,gE2+50,30,22);farm(OX+172,6,26,16);farm(OX+118,40,24,15);
  // ---- 6. terrains à bâtir : le long des routes, en pleine campagne ----
  let np=0;const plot=(x0,y0,w,h,tag,price,dist)=>{
@@ -3644,7 +3644,7 @@ function render(){
   for(const m of toits){if(!inVH(m.x,m.y,2,4))continue;
    if(decorOK(m.x,m.y))PREC.push({dec:m.k,seed:m.seed,x:m.x+0.5,y:m.y+0.9});}}
  if(PREC&&typeof LOOT!=='undefined'&&LOOT)for(const o of LOOT){if(o.k<0)continue;const lx=o.k%W,ly=(o.k/W)|0;if(!inVH(lx,ly,2,4))continue;
-  if(decorOK(lx,ly))PREC.push({dec:o.t==='tole'?'tole':'cailloux',seed:(lx*3+ly*7)&15,x:lx+0.5,y:ly+0.9});}
+  if(decorOK(lx,ly))PREC.push({dec:o.t==='coco'?'noix':o.t==='tole'?'tole':'cailloux',seed:(lx*3+ly*7)&15,x:lx+0.5,y:ly+0.9});}
  if(PREC)for(const m of mobilier){if(!inVH(m.x,m.y,2,4))continue;
   if(decorOK(m.x,m.y))PREC.push({dec:m.k,seed:(m.x*3+m.y*7)&15,x:m.x+0.5,y:m.y+0.9});}
  for(const t of strees)if(inVH(t.x,t.y,2,9)){
@@ -5954,7 +5954,7 @@ function nearInteract(){
   if(t===B_POOL)return{t:'bpool',label:'SE BAIGNER'};
   if(t===TREE&&d2(x+.5,y+.5,player.x,player.y)<1.5*1.5)return{t:'tree',k,label:'COUPER'};}
  for(const dd of debris)if(d2(dd.k%W+.5,((dd.k/W)|0)+.5,player.x,player.y)<1.4*1.4)return{t:'debris',d:dd,label:'RAMASSER'};
- {const lo=(typeof lootNear==='function')?lootNear():null;if(lo)return{t:'loot',o:lo,label:lo.t==='tole'?'RAMASSER LA TÔLE':'RAMASSER LES PIERRES'};}
+ {const lo=(typeof lootNear==='function')?lootNear():null;if(lo)return{t:'loot',o:lo,label:lo.t==='coco'?'RAMASSER UNE NOIX DE COCO':lo.t==='tole'?'RAMASSER LA TÔLE':'RAMASSER LES PIERRES'};}
  for(const c of cars)if(c.kind==='wreck'&&!c.target){const[x,y]=carPos(c);if(d2(x,y,player.x,player.y)<1.7*1.7)return{t:'wreck',c,label:'FOUILLER'};}
  {const ps=(typeof plotCaisseNear==='function')?plotCaisseNear():null;if(ps&&!inside)return{t:'plotshop',pl:ps,label:'CAISSE'};}
  {const pm=(typeof plotNearOwned==='function')?plotNearOwned():null;if(pm&&!inside)return{t:'plotmgr',pl:pm,label:'GÉRER LE TERRAIN'};}
@@ -7219,7 +7219,7 @@ function useObj(o,tOv){
  switch(o.c){
   case 'Z':
    if(FOOD.has(t))menu(t,'Qu\'est-ce que je te sers ?',[['Menu 15 ฿ (+100 % faim)',()=>buyN(t,15,'Menu',()=>addItem('menu'))],['Boisson 5 ฿ (+25 % faim)',()=>buyN(t,5,'Boisson',()=>addItem('boisson'))]]);
-   else if(t==='COCOTERAIE')menu('COCOTERAIE','Une fermière ôte son chapeau de paille : « Il y a toujours des noix à cueillir, ou de quoi te régaler. »',[['🥥 Travailler : récolter les noix (3 h)',()=>cocoTravail()],['Eau de coco 12 ฿',()=>buyN(t,12,'Eau de coco',()=>addItem('eaucoco'),20)],['Lait de coco 15 ฿',()=>buyN(t,15,'Lait de coco',()=>addItem('laitcoco'),20)],['Chips de coco 10 ฿',()=>buyN(t,10,'Chips de coco',()=>addItem('chipscoco'),20)],['Savon au coco 20 ฿ (+35 % hygiène)',()=>buyN(t,20,'Savon au coco',()=>addItem('savoncoco'),10)],['Huile de coco 25 ฿ (+20 % hygiène)',()=>buyN(t,25,'Huile de coco',()=>addItem('huilecoco'),10)],['🪑 Meubles en bois de cocotier…',()=>cocoMeubles()]]);
+   else if(t==='COCOTERAIE')menu('COCOTERAIE','Une fermière ôte son chapeau de paille : « Il y a toujours des noix à cueillir, ou de quoi te régaler. »',[...cocoMenu(),['Eau de coco 12 ฿',()=>buyN(t,12,'Eau de coco',()=>addItem('eaucoco'),20)],['Lait de coco 15 ฿',()=>buyN(t,15,'Lait de coco',()=>addItem('laitcoco'),20)],['Chips de coco 10 ฿',()=>buyN(t,10,'Chips de coco',()=>addItem('chipscoco'),20)],['Savon au coco 20 ฿ (+35 % hygiène)',()=>buyN(t,20,'Savon au coco',()=>addItem('savoncoco'),10)],['Huile de coco 25 ฿ (+20 % hygiène)',()=>buyN(t,25,'Huile de coco',()=>addItem('huilecoco'),10)],['🪑 Meubles en bois de cocotier…',()=>cocoMeubles()]]);
    else if(t==='ARMES')menu('ARMURERIE','Tout est en règle, évidemment.',[['Batte 80 ฿',()=>buy(80,()=>{player.has.batte=1;},'Batte achetée')],['Pistolet 300 ฿',()=>buy(300,()=>{player.has.pistolet=1;player.ammo.pistolet=(player.ammo.pistolet||0)+30;},'Pistolet acheté')],['30 balles 60 ฿',()=>buyN('ARMURERIE',60,'30 balles',()=>{player.ammo.pistolet=(player.ammo.pistolet||0)+30;},20)],['UZI 900 ฿',()=>buy(900,()=>{player.has.uzi=1;player.ammo.uzi=(player.ammo.uzi||0)+90;},'UZI acheté')],['90 balles UZI 150 ฿',()=>buyN('ARMURERIE',150,'Chargeur UZI',()=>{player.ammo.uzi=(player.ammo.uzi||0)+90;},20)],['Fusil 1200 ฿',()=>buy(1200,()=>{player.has.fusil=1;player.ammo.fusil=(player.ammo.fusil||0)+16;},'Fusil acheté')],['16 cartouches 120 ฿',()=>buyN('ARMURERIE',120,'16 cartouches',()=>{player.ammo.fusil=(player.ammo.fusil||0)+16;},20)],['💰 Revendre tes affaires',()=>sellMenu('ARMES')]]);
    else if(t==='BRICO')menu('BRICO','Des matériaux pour tes constructions.',[['5 bois 40 ฿',()=>buyN('BRICO',40,'5 bois',()=>{inv.bois+=5;},20)],['5 pierres 40 ฿',()=>buyN('BRICO',40,'5 pierres',()=>{inv.pierre+=5;},20)],['5 ferrailles 60 ฿',()=>buyN('BRICO',60,'5 ferrailles',()=>{inv.fer+=5;},20)],['💰 Revendre tes affaires',()=>sellMenu('BRICO')]]);
    else if(t==='FERRAILLEUR')menu('FERRAILLEUR','Un type couvert de cambouis : « Ferraille, cailloux… je prends tout. Pour une voiture ou un deux-roues, amène-les devant ma porte. »',[['5 ferrailles 70 ฿',()=>buyN('FERRAILLEUR',70,'5 ferrailles',()=>{inv.fer+=5;},20)],['5 pierres 40 ฿',()=>buyN('FERRAILLEUR',40,'5 pierres',()=>{inv.pierre+=5;},20)],['💰 Revendre ferraille et pierres',()=>sellMenu('FERRAILLEUR')]]);
@@ -7445,15 +7445,44 @@ function extraLoad(s){if(!s)return;PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(is
 try{extraLoad(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){window.__xl=String(e.stack).slice(0,300);}
 
 
-// ---------- cocoteraies : un petit boulot et des meubles en bois de cocotier ----------
-var cocoJob={d:-1,n:0};
-function cocoTravail(){
+// ---------- cocoteraies : contrat de récolte (noix tombées au sol) et meubles en bois de cocotier ----------
+// À la caisse on prend le contrat : des noix apparaissent dans la plantation. On les ramasse à pied,
+// puis on revient à la caisse avec la récolte pour toucher la paie.
+var cocoCt=null;const COCO_N=8,COCO_PRIX=16;
+function cocoFerme(){const b=inside&&inside.b;return b?(PFARMS||[]).find(f=>f.b===b)||null:null;}
+function cocoNoix(){return LOOT.filter(o=>o.t==='coco');}
+function cocoRetire(){for(let i=LOOT.length-1;i>=0;i--)if(LOOT[i].t==='coco')LOOT.splice(i,1);}
+function cocoMenu(){
+ const f=cocoFerme(),res=[];
+ if(!cocoCt){res.push(['🥥 Prendre le contrat de récolte ('+COCO_N+' noix × '+COCO_PRIX+' ฿)',()=>cocoContrat(f)]);}
+ else{const ici=f&&cocoCt.f===PFARMS.indexOf(f);
+  if(cocoCt.got>0)res.push(['🥥 Rendre la récolte : '+cocoCt.got+' noix → +'+(cocoCt.got*COCO_PRIX)+' ฿',()=>cocoRends()]);
+  res.push([ici?'Contrat en cours : '+cocoCt.got+' noix en main, '+cocoNoix().length+' encore au sol (ramasse-les dans la plantation)':'Contrat en cours dans une autre cocoteraie',()=>{}]);
+  res.push(['Abandonner le contrat',()=>{cocoRetire();cocoCt=null;toast('Contrat abandonné.');}]);}
+ return res;}
+function cocoContrat(f){
+ if(!f){toast('Pas de plantation ici.');return;}
  if(player.hp<=20){toast('Tu n’es pas en état de travailler.');return;}
- const d=Math.floor(time/DAYLEN);if(cocoJob.d!==d){cocoJob.d=d;cocoJob.n=0;}
- if(cocoJob.n>=2){toast('La fermière : « Assez cueilli pour aujourd’hui, reviens demain ! »',3200);return;}
- cocoJob.n++;const gain=110+Math.floor(Math.random()*40);
- time+=DAYLEN/24*3;money+=gain;hygiene=Math.max(0,hygiene-12);faim=Math.max(0,faim-15);
- addItem('eaucoco');save();toast('🥥 Tu grimpes, tu cueilles, tu portes : +'+gain+' ฿ et une eau de coco (3 h passées)',3600);sfx('coin');}
+ cocoRetire();
+ // les noix tombent à l'ombre des palmiers : herbe libre de la plantation, hors cabane et chemins
+ const c=[];for(let y=f.y0;y<f.y0+f.h-6;y++)for(let x=f.x0;x<f.x0+f.w;x++){const k=y*W+x;if(tile[k]===GRASS&&!COCO[k])c.push(k);}
+ for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}
+ const pris=[];for(const k of c){if(pris.length>=COCO_N)break;if(pris.every(q=>Math.hypot((q%W)-(k%W),((q/W)|0)-((k/W)|0))>=3))pris.push(k);}
+ if(pris.length<COCO_N){toast('Rien à récolter pour le moment, reviens plus tard.');return;}
+ for(const k of pris)LOOT.push({t:'coco',k});
+ cocoCt={f:PFARMS.indexOf(f),got:0,n:COCO_N};
+ toast('🥥 Contrat pris : ramasse '+COCO_N+' noix tombées dans la plantation, puis reviens à la caisse.',4200);}
+function cocoRamasse(x,y){
+ if(!cocoCt){return;}
+ cocoCt.got++;floaters.push({x,y,text:'+1 noix ('+cocoCt.got+'/'+cocoCt.n+')',col:C(190,150,90),t:0});sfx('coin');
+ if(cocoCt.got>=cocoCt.n)toast('Récolte complète ! Retourne à la caisse de la cocoteraie.',3600);}
+function cocoRends(){
+ if(!cocoCt||cocoCt.got<=0)return;
+ const n=cocoCt.got,gain=n*COCO_PRIX;money+=gain;cocoCt.got=0;
+ if(!cocoNoix().length){cocoCt=null;toast('🥥 Contrat terminé : +'+gain+' ฿. La fermière te salue.',3600);}
+ else toast('🥥 '+n+' noix rendues : +'+gain+' ฿. Il en reste '+cocoNoix().length+' au sol.',3400);
+ sfx('coin');save();}
+function cocoTravail(){}
 function cocoMeubles(){
  const L=[['lit','bed','Lit',180],['lampe','lamp','Lampe',60],['plante','plant','Plante',40],['plancher','floor','Plancher (×4)',120,4],['douche','shower','Douche',150],['cuisine','kitchen','Cuisine',220],['télé','tv','Télé',260],['porte','door','Porte',90],['mur bois','wood','Mur bois (×5)',100,5]];
  menu('MEUBLES EN BOIS DE COCOTIER','Tout est fait main dans la ferme. Livré dans ton sac de construction.',
@@ -8200,7 +8229,7 @@ function rasterSDF(P,W0,H0,cx0,Q,nuit){
 // --- les modèles ---
 // hauteur en unités de modèle : un personnage fait 26, on cale les décors dessus
 const DECOR_H={lampe:36,arbre:44,palmier:52,abribus:30,banc:16,poubelle:12,borne:14,autel:38,
- clim:14,cuve:22,cage:20,antenne:30,parabole:16,tole:20,cailloux:11};
+ clim:14,cuve:22,cage:20,antenne:30,parabole:16,tole:20,cailloux:11,noix:11};
 function decorHD(kind,seed,nuit){
  const P=[],add=(pr,fn,col,R,o)=>P.push(Object.assign({pr,fn,col,R},o||{}));
  const h=k=>hash(seed*31+7,k*17+3);
@@ -8340,6 +8369,13 @@ function decorHD(kind,seed,nuit){
    add(2.3,dEll(0.2,5.2,2.8,2.2),C(176,174,166),2.0);
    add(2.4,dEll(6.4,8.6,1.7,1.2),C(138,136,130),1.1);
    add(2.4,dEll(-6.6,8.5,1.6,1.1),C(160,156,148),1.0);
+   break;}
+  case 'noix':{                    // noix de coco tombées au sol
+   add(1,dEll(0,10.0,6.4,0.8),C(56,48,38),0.4);
+   add(2,dEll(-2.6,7.2,3.6,3.2),C(112,74,40),2.6);
+   add(2.1,dEll(3.0,6.6,3.2,2.9),C(92,60,34),2.4);
+   add(2.4,dEll(-3.4,6.2,1.2,0.9),C(160,120,76),0.8);
+   add(2.5,dEll(2.2,5.8,1.0,0.8),C(150,112,70),0.7);
    break;}
   case 'borne':{
    add(2,dSeg(0,13,0,3,0.75,0.65),C(190,80,60),0.7);
@@ -10286,12 +10322,14 @@ for(let i=0;i<90;i++)LOOT.push(lootPlace({t:'tole',k:-1}));
 for(let i=0;i<60;i++)LOOT.push(lootPlace({t:'cail',k:-1}));
 function lootNear(){if(!LOOT)return null;for(const o of LOOT){if(o.k<0)continue;if(d2(o.k%W+.5,((o.k/W)|0)+.5,player.x,player.y)<1.4*1.4)return o;}return null;}
 function lootTake(o){const x=o.k%W+.5,y=((o.k/W)|0)+.5;
+ if(o.t==='coco'){const i=LOOT.indexOf(o);if(i>=0)LOOT.splice(i,1);cocoRamasse(x,y);return;}
  if(o.t==='tole'){const n=1+(Math.random()<0.45?1:0);inv.fer+=n;floaters.push({x,y,text:'+'+n+' ferraille',col:C(190,200,215),t:0});}
  else{const n=1+(Math.random()<0.5?1:0);inv.pierre+=n;floaters.push({x,y,text:'+'+n+' pierre',col:C(200,200,210),t:0});}
  sfx('coin');lootPlace(o);saveGame();}
 function drawLoot(inV){if(!LOOT||PREC)return;
  for(const o of LOOT){if(o.k<0)continue;const x=o.k%W,y=(o.k/W)|0;if(!inV(x,y,1))continue;const X=x*TW,Y=y*TH;
-  if(o.t==='tole'){putS(X+1,Y+1,'_/=\\_',C(176,184,196),KEEP);putS(X+2,Y+2,'[###]',C(120,126,138),KEEP);}
+  if(o.t==='coco'){putS(X+2,Y+1,'(o)',C(120,80,44),KEEP);putS(X+1,Y+2,'(o)',C(96,62,36),KEEP);}
+  else if(o.t==='tole'){putS(X+1,Y+1,'_/=\\_',C(176,184,196),KEEP);putS(X+2,Y+2,'[###]',C(120,126,138),KEEP);}
   else{putS(X+2,Y+1,'.o.',C(200,198,190),KEEP);putS(X+1,Y+2,'o O o',C(150,148,140),KEEP);}}}
 // =====================================================================
 //  LE FERRAILLEUR : rachète voitures, scooters et vélos (volés, maquillés ou non)
