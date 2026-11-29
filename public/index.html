@@ -776,6 +776,13 @@ function genProvinces(){
   // quelques voitures garées devant les commerces
   for(let i=0;i<4;i++){const c=addCar('parked',cx-16+i*9+Math.floor(rr()*3),cy-2+(i%2?18:-3),i%2?2:0);}};
  town(T1,1111);town(T2,2222);town(T3,3333);
+ // un garage par bourg + quelques maisons en tôle (à acheter ou louer), sur le sud du bourg
+ for(const T of[T1,T2,T3]){const cx=T.x,cy=T.y;
+  const poser=(x0,w,h,pi,label,extra)=>{for(const dy of[22,21,23,20,24]){const y0=cy+dy;let ok=true;
+    for(let y=y0-1;y<y0+h+2&&ok;y++)for(let x=x0-1;x<x0+w+1;x++){if(!inB(x,y)||inCity(x,y)){ok=false;break;}const t=tile[y*W+x];if(t===ROAD||t===WATER||RM[y*W+x]){ok=false;break;}}
+    if(!ok)continue;flat(x0-1,y0-1,w+2,h+2,GRASS);putB(x0,y0,w,h,pi,label,1,extra);return true;}return false;};
+  poser(cx+3,9,6,6,'GARAGE');
+  for(const x0 of[cx-27,cx-19,cx-11,cx+15,cx+22])poser(x0,6,5,3,null,{tole:1});}
  // temple de bourg : un WAT au bord de Nonthaburi
  {const x0=T1.x+36,y0=T1.y+10;flat(x0-2,y0-2,14,14,PATH);putB(x0+2,y0,7,6,14,'WAT',7,{temple:1});for(const[a,b]of[[0,0],[11,0],[0,10],[11,10]])if(tile[(y0+b)*W+x0+a]===PATH)tile[(y0+b)*W+x0+a]=TREE;}
  // ---- 5. cocoteraies : palmiers plantés au cordeau, cabane au bord du chemin ----
@@ -784,8 +791,7 @@ function genProvinces(){
    if((x-x0)%3===1&&(y-y0)%3===1&&y<y0+h-5){tile[k]=TREE;COCO[k]=1;}
    else if((x-x0)%3===1&&y>=y0+h-1){tile[k]=PATH;}}
   flat(x0+Math.floor(w/2)-5,y0+h-6,11,7,PATH);
-  putB(x0+Math.floor(w/2)-3,y0+h-6,7,4,5+(x0%4),null,1);
-  labels.push({x:x0+w/2,y:y0-1.5,text:'COCOTERAIE',neon:'#9be37a',dim2:1});};
+  putB(x0+Math.floor(w/2)-3,y0+h-6,7,4,5+(x0%4),'COCOTERAIE',1);};
  farm(OX-62,gW1+95,30,22);farm(OX-42,gW1-36,26,18);farm(eX+60,gE1-34,28,20);farm(eX+64,gE2+50,30,22);farm(OX+172,6,26,16);farm(OX+118,40,24,15);
  // ---- 6. terrains à bâtir : le long des routes, en pleine campagne ----
  let np=0;const plot=(x0,y0,w,h,tag,price,dist)=>{
@@ -860,7 +866,8 @@ function provBusLines(){
     if(t===GRASS||t===TREE||t===PATH||t===SAND){for(let a=-1;a<=1;a++){const px=sx+(uy?a:0),py=sy+(ux?a:0);if(inB(px,py)&&(tile[py*W+px]===GRASS||tile[py*W+px]===TREE||tile[py*W+px]===PATH)){tile[py*W+px]=SIDE;lane[py*W+px]=0;}}
      L.stops.add(i);L.signs.push({x:sx,y:sy});return true;}
     break;}return false;};
-  for(let i=17;i<P.length-8;i+=34)tryStop(i);
+  const inBourg=(x,y)=>PROVR.some(r=>Math.abs(x-r.x)<=36&&Math.abs(y-r.y)<=24);
+  for(let i=17;i<P.length-8;i+=34)if(!inBourg(P[i][0],P[i][1]))tryStop(i);
   // un arrêt au coeur de chaque mini-ville desservie : on cherche le point du tracé le plus proche du centre
   for(const[cx,cy]of(B.ctr||[])){const cand=[];P.forEach((p,i)=>cand.push([Math.hypot(p[0]-cx,p[1]-cy),i]));cand.sort((u,v)=>u[0]-v[0]);
    let n=0;for(const[d,i]of cand){if(d>9||n>=2)break;if(L.stops.has(i)||[...L.stops].some(j=>Math.abs(j-i)<6))continue;if(tryStop(i))n++;}}
@@ -1454,8 +1461,8 @@ function updateDrive(dt){
  if((ix||iy)&&!dead){
   let ta=Math.atan2(iy,ix);
   // aide à la conduite : sur la route, on cale la direction sur l'axe le plus proche
-  if(isRoad(t)||t===ALLEY||t===LOT){const qa=Math.round(ta/(Math.PI/2))*(Math.PI/2);if(Math.abs(Math.atan2(Math.sin(ta-qa),Math.cos(ta-qa)))<0.8)ta=qa;}
-  else{const qa=Math.round(ta/(Math.PI/2))*(Math.PI/2);if(Math.abs(Math.atan2(Math.sin(ta-qa),Math.cos(ta-qa)))<0.4)ta=qa;}
+  // (on ne cale plus que les petits écarts : la diagonale reste possible, au clavier comme à la souris)
+  {const qa=Math.round(ta/(Math.PI/2))*(Math.PI/2);if(Math.abs(Math.atan2(Math.sin(ta-qa),Math.cos(ta-qa)))<0.2)ta=qa;}
   const df=Math.atan2(Math.sin(ta-car.heading),Math.cos(ta-car.heading));
   if(Math.abs(df)>2.4&&car.speed>3)car.speed-=30*dt;
   else{const rate=(car.speed<1.5?7:10)*dt;car.heading+=clamp(df,-rate,rate);const al=Math.cos(df);car.speed+=(al>0.3?12*al*Math.max(0.3,iv.m):2)*dt;if(car.speed>vmax*Math.max(0.35,iv.m)+0.5)car.speed-=8*dt;}
@@ -1468,7 +1475,8 @@ function updateDrive(dt){
  const vx=Math.cos(car.heading)*car.speed,vy=Math.sin(car.heading)*car.speed,ox=player.x,oy=player.y;
  let bumped=0;
  // aimant de route : en roulant vite sur la route sans braquer franchement, la voiture ne quitte pas la chaussée
- const onRd=!car.boat&&isRoad(t),strong=false,keep=onRd&&Math.abs(car.speed)>3&&!strong;
+ const hq0=Math.round(car.heading/(Math.PI/2))*(Math.PI/2),droit=Math.abs(Math.atan2(Math.sin(car.heading-hq0),Math.cos(car.heading-hq0)))<0.3;
+ const onRd=!car.boat&&isRoad(t),strong=false,keep=onRd&&droit&&Math.abs(car.speed)>3&&!strong;
  // freinage automatique avant un mur ou un trottoir
  if(car.speed>4.5){const la=1.0+car.speed*0.11,fx=player.x+Math.cos(car.heading)*la,fy=player.y+Math.sin(car.heading)*la;if(carBlocked(fx,fy)||(!car.boat&&curbBlk(fx,fy)))car.speed=Math.max(4,car.speed-26*dt);}
  const offRd=(x,y)=>{const k=Math.floor(y)*W+Math.floor(x);return keep&&inB(Math.floor(x),Math.floor(y))&&!isRoad(tile[k]);};
@@ -1480,7 +1488,7 @@ function updateDrive(dt){
  // centrage doux sur la voie quand la voiture roule droit
  if(Math.abs(car.speed)>1.5&&isRoad(tile[Math.floor(player.y)*W+Math.floor(player.x)])){
   const qa=Math.round(car.heading/(Math.PI/2))*(Math.PI/2),dh=car.heading-qa;
-  if(Math.abs(dh)<0.6){const hzM=Math.abs(Math.cos(qa))>0.5,pc=hzM?player.y:player.x,tgt=Math.floor(pc)+0.5,mv=clamp(tgt-pc,-8*dt,8*dt);
+  if(Math.abs(dh)<((ix||iy)?0.2:0.6)){const hzM=Math.abs(Math.cos(qa))>0.5,pc=hzM?player.y:player.x,tgt=Math.floor(pc)+0.5,mv=clamp(tgt-pc,-8*dt,8*dt);
    if(hzM){if(!carBlocked(player.x,player.y+mv))player.y+=mv;}else if(!carBlocked(player.x+mv,player.y))player.x+=mv;
    car.heading-=clamp(dh,-7*dt,7*dt);}}
  const c=hitCar(ox,oy,0.82);
@@ -6149,6 +6157,7 @@ for(const L of provBusLines())BUSLINES.push(L);
 // correspondances : pres de chaque croisement de deux lignes, un arret sur chacune (a quelques cases du carrefour)
 function arretX(L,idx,O){const n=L.path.length;idx=((idx%n)+n)%n;const[x,y]=L.path[idx],[nx,ny]=L.path[(idx+1)%n],dx=nx-x,dy=ny-y;
  if(inJunction(x,y))return;
+ if(L.n>5&&PROVR.some(r=>Math.abs(x-r.x)<=36&&Math.abs(y-r.y)<=24&&(Math.abs(x-r.x)>6||Math.abs(y-r.y)>6)))return;   // peu d'arrêts dans les bourgs
  L.stops.add(idx);L.xfer=L.xfer||{};(L.xfer[idx]=L.xfer[idx]||[]).push(O.n);
  const ux=dy!==0?(dy>0?-1:1):0,uy=dx!==0?(dx>0?1:-1):0;
  for(let s=1;s<=RWD;s++){const sx=x+ux*s,sy=y+uy*s;if(!inB(sx,sy))break;if(tile[sy*W+sx]===SIDE){L.signs.push({x:sx,y:sy,xf:1,idx});break;}if(!isRoad(tile[sy*W+sx]))break;}}
@@ -6348,7 +6357,7 @@ function drawCustomers(inV){
 }
 
 // ---------------- intérieurs (mode « Sims ») ----------------
-const ENTERABLE=new Set(['BOXE','BAR','PAD THAI','HOTEL','TOM YUM','CLUB','NOUILLES','GYM','7-ELEVEN','MOTEL','SATAY','LAVERIE','BANQUE','CINE','ARCADE','SNACK','TATOO','ARMES','BRICO','FERRAILLEUR','HOPITAL','POLICE','TAXIS','GARAGE','AGENCE','STRIP CLUB','PARAGON','GARE','MBK','WAT PHO','STADE','WAT','PALAIS']);
+const ENTERABLE=new Set(['BOXE','BAR','PAD THAI','HOTEL','TOM YUM','CLUB','NOUILLES','GYM','7-ELEVEN','MOTEL','SATAY','LAVERIE','BANQUE','CINE','ARCADE','SNACK','TATOO','ARMES','BRICO','FERRAILLEUR','HOPITAL','POLICE','TAXIS','GARAGE','AGENCE','STRIP CLUB','PARAGON','GARE','MBK','WAT PHO','STADE','WAT','PALAIS','COCOTERAIE']);
 const FOOD=new Set(['PAD THAI','TOM YUM','SATAY','NOUILLES','SNACK']);
 let inside=null,bank=0,license=false,outfit='#2b2b33',fridgeT=0,cookT=0,pantry=3,showT=0;
 // --- bail : 500 ฿ par mois (30 jours de jeu) ---
@@ -6379,6 +6388,10 @@ buildings.forEach(b=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4||b.house||b.y<1
  const mer=1+Math.max(0,Math.min(0.35,(b.y-OY-200)/150));
  b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2*mer/100)*100,i:houses.length};houses.push(b);
  const L={x:b.x+b.w/2,y:b.y+Math.floor(b.h/2)+0.5,text:'A VENDRE / LOUER',def:'A VENDRE / LOUER',neon:'#7dff7d',b};labels.push(L);b.houseLabel=L;});
+// maisons en tôle des bourgs de province : pas chères, à acheter ou à louer
+buildings.forEach(b=>{if(!b.tole||b.house)return;
+ b.house={price:Math.round((500+b.w*b.h*30)*(0.8+hash(b.x*3,b.y*7)*0.6)/50)*50,i:houses.length};houses.push(b);
+ const L={x:b.x+b.w/2,y:b.y+Math.floor(b.h/2)+0.5,text:'TÔLE · VENDRE/LOUER',def:'TÔLE · VENDRE/LOUER',neon:'#c7d0dc',b};labels.push(L);b.houseLabel=L;});
 function doorOf(b){return{x:b.x+Math.floor(b.w/2),y:b.y+b.h};}
 const LMTYPE={mall:'PARAGON',gare:'GARE',mbk:'MBK',pho:'WAT PHO',stade:'STADE'};
 function bType(b){if(b.house)return'house';if(b.lm)return LMTYPE[b.lm];return b.label;}
@@ -6491,6 +6504,9 @@ function layout(type){
   counter(5,4,12,'Z');put(9,3,'o');
   put(3,1,'[###] [###] [###]');crates(34,12,3);crates(26,12,2);aisle(4,8,4);
   lamps(5);windows([22,32]);posters([20],1);}
+ else if(type==='COCOTERAIE'){theme='brico';
+  counter(5,4,12,'Z');put(9,3,'o');put(3,1,'(O) (O) (O) (O)');
+  crates(4,12,3);crates(34,12,3);aisle(4,8,4);lamps(5);windows([22,32]);}
  else if(type==='BRICO'){theme='brico';
   counter(5,4,12,'Z');put(9,3,'o');
   aisle(4,8,4);aisle(4,12,4);crates(34,12,2);
@@ -7012,7 +7028,7 @@ function buyHouse(b,done){
  propSync();toast('Félicitations, tu es propriétaire !',2600);sfx('coin');save();if(done)done();}
 function hStatus(b){return owned.has(b.house.i)?'<span style="color:#ffd54a">ACHETÉ</span>'
  :(lease&&lease.i===b.house.i)?'<span style="color:#7dff7d">LOUÉ</span>':propAutre('h'+b.house.i)?'<span style="color:#ff9d3a">PRIS · '+propAutre('h'+b.house.i).n+'</span>':'<span style="color:#8fa3bd">libre</span>';}
-const hLab=i=>i<9?String(i+1):String.fromCharCode(97+i-9);
+const hLab=i=>i<9?String(i+1):i<35?String.fromCharCode(97+i-9):'*';
 function hDistrict(b){return districtAt(b.x+b.w/2,b.y+b.h/2);}
 // petite carte de la ville en ASCII, avec un numéro par bien
 function houseMap(){
@@ -7203,6 +7219,7 @@ function useObj(o,tOv){
  switch(o.c){
   case 'Z':
    if(FOOD.has(t))menu(t,'Qu\'est-ce que je te sers ?',[['Menu 15 ฿ (+100 % faim)',()=>buyN(t,15,'Menu',()=>addItem('menu'))],['Boisson 5 ฿ (+25 % faim)',()=>buyN(t,5,'Boisson',()=>addItem('boisson'))]]);
+   else if(t==='COCOTERAIE')menu('COCOTERAIE','Une fermière ôte son chapeau de paille : « Il y a toujours des noix à cueillir, ou de quoi te régaler. »',[['🥥 Travailler : récolter les noix (3 h)',()=>cocoTravail()],['Eau de coco 12 ฿',()=>buyN(t,12,'Eau de coco',()=>addItem('eaucoco'),20)],['Lait de coco 15 ฿',()=>buyN(t,15,'Lait de coco',()=>addItem('laitcoco'),20)],['Chips de coco 10 ฿',()=>buyN(t,10,'Chips de coco',()=>addItem('chipscoco'),20)],['Savon au coco 20 ฿ (+35 % hygiène)',()=>buyN(t,20,'Savon au coco',()=>addItem('savoncoco'),10)],['Huile de coco 25 ฿ (+20 % hygiène)',()=>buyN(t,25,'Huile de coco',()=>addItem('huilecoco'),10)],['🪑 Meubles en bois de cocotier…',()=>cocoMeubles()]]);
    else if(t==='ARMES')menu('ARMURERIE','Tout est en règle, évidemment.',[['Batte 80 ฿',()=>buy(80,()=>{player.has.batte=1;},'Batte achetée')],['Pistolet 300 ฿',()=>buy(300,()=>{player.has.pistolet=1;player.ammo.pistolet=(player.ammo.pistolet||0)+30;},'Pistolet acheté')],['30 balles 60 ฿',()=>buyN('ARMURERIE',60,'30 balles',()=>{player.ammo.pistolet=(player.ammo.pistolet||0)+30;},20)],['UZI 900 ฿',()=>buy(900,()=>{player.has.uzi=1;player.ammo.uzi=(player.ammo.uzi||0)+90;},'UZI acheté')],['90 balles UZI 150 ฿',()=>buyN('ARMURERIE',150,'Chargeur UZI',()=>{player.ammo.uzi=(player.ammo.uzi||0)+90;},20)],['Fusil 1200 ฿',()=>buy(1200,()=>{player.has.fusil=1;player.ammo.fusil=(player.ammo.fusil||0)+16;},'Fusil acheté')],['16 cartouches 120 ฿',()=>buyN('ARMURERIE',120,'16 cartouches',()=>{player.ammo.fusil=(player.ammo.fusil||0)+16;},20)],['💰 Revendre tes affaires',()=>sellMenu('ARMES')]]);
    else if(t==='BRICO')menu('BRICO','Des matériaux pour tes constructions.',[['5 bois 40 ฿',()=>buyN('BRICO',40,'5 bois',()=>{inv.bois+=5;},20)],['5 pierres 40 ฿',()=>buyN('BRICO',40,'5 pierres',()=>{inv.pierre+=5;},20)],['5 ferrailles 60 ฿',()=>buyN('BRICO',60,'5 ferrailles',()=>{inv.fer+=5;},20)],['💰 Revendre tes affaires',()=>sellMenu('BRICO')]]);
    else if(t==='FERRAILLEUR')menu('FERRAILLEUR','Un type couvert de cambouis : « Ferraille, cailloux… je prends tout. Pour une voiture ou un deux-roues, amène-les devant ma porte. »',[['5 ferrailles 70 ฿',()=>buyN('FERRAILLEUR',70,'5 ferrailles',()=>{inv.fer+=5;},20)],['5 pierres 40 ฿',()=>buyN('FERRAILLEUR',40,'5 pierres',()=>{inv.pierre+=5;},20)],['💰 Revendre ferraille et pierres',()=>sellMenu('FERRAILLEUR')]]);
@@ -7427,6 +7444,20 @@ function extraLoad(s){if(!s)return;PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(is
  (s.owned||[]).forEach(i=>{owned.add(i);const b=houses.find(h=>h.house.i===i);if(b){b.houseLabel.text='CHEZ MOI';b.houseLabel.neon='#ffd54a';}});if(lease){const bl=houses.find(h=>h.house.i===lease.i);if(bl&&bl.houseLabel){bl.houseLabel.text='CHEZ MOI';bl.houseLabel.neon='#7dff7d';}}}
 try{extraLoad(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){window.__xl=String(e.stack).slice(0,300);}
 
+
+// ---------- cocoteraies : un petit boulot et des meubles en bois de cocotier ----------
+var cocoJob={d:-1,n:0};
+function cocoTravail(){
+ if(player.hp<=20){toast('Tu n’es pas en état de travailler.');return;}
+ const d=Math.floor(time/DAYLEN);if(cocoJob.d!==d){cocoJob.d=d;cocoJob.n=0;}
+ if(cocoJob.n>=2){toast('La fermière : « Assez cueilli pour aujourd’hui, reviens demain ! »',3200);return;}
+ cocoJob.n++;const gain=110+Math.floor(Math.random()*40);
+ time+=DAYLEN/24*3;money+=gain;hygiene=Math.max(0,hygiene-12);faim=Math.max(0,faim-15);
+ addItem('eaucoco');save();toast('🥥 Tu grimpes, tu cueilles, tu portes : +'+gain+' ฿ et une eau de coco (3 h passées)',3600);sfx('coin');}
+function cocoMeubles(){
+ const L=[['lit','bed','Lit',180],['lampe','lamp','Lampe',60],['plante','plant','Plante',40],['plancher','floor','Plancher (×4)',120,4],['douche','shower','Douche',150],['cuisine','kitchen','Cuisine',220],['télé','tv','Télé',260],['porte','door','Porte',90],['mur bois','wood','Mur bois (×5)',100,5]];
+ menu('MEUBLES EN BOIS DE COCOTIER','Tout est fait main dans la ferme. Livré dans ton sac de construction.',
+  L.map(m=>[m[2]+' — '+m[3]+' ฿',()=>buy(m[3],()=>{inv[m[1]]=(inv[m[1]]||0)+(m[4]||1);refreshBuildBar();},m[2]+' ajouté à tes matériaux')]));}
 // ---------------- grande carte interactive (v2) ----------------
 const mapC=$('map'),mapX=mapC.getContext('2d');
 const MV={z:0,cx:0,cy:0};
@@ -7447,7 +7478,7 @@ const PINFO={
  PARAGON:['shop','SP','Siam Paragon : boutiques de luxe, supermarché, cinéma, arcade, bubble tea.','SIAM PARAGON'],MBK:['shop','MB','MBK Center : marché couvert (faux sacs, savon, tenues), tatoueur, arcade.','MBK CENTER'],
  GARE:['service','GR','Gare Hua Lamphong : billets (excursion à Ayutthaya, train de nuit), kiosque.','HUA LAMPHONG'],STADE:['fun','ST','Stade National : paris sur le match, buvette.','STADE NATIONAL'],
  'WAT PHO':['fun','WP','Wat Pho : Bouddha couché, offrandes, massage thaï. Refuge contre la police.'],WAT:['fun','WA','Wat Arun : offrandes et dons. Refuge contre la police.','WAT ARUN'],PALAIS:['fun','PL','Grand Palais : salle du trône, offrandes, boutique royale. Refuge contre la police.','GRAND PALAIS'],
- ARMES:['shop','AR','Armurerie : batte, pistolet, UZI, fusil et munitions.'],BRICO:['shop','BC','BRICO : bois, pierre, ferraille pour construire.'],FERRAILLEUR:['shop','FR','Ferrailleur : achète et revend de la ferraille et des pierres. Arrive en voiture, scooter ou vélo devant la porte pour vendre ton véhicule (volé ou maquillé) contre argent ou ferraille.'],
+ COCOTERAIE:['shop','CO','Cocoteraie : on y travaille (récolte de noix), on y achète eau, lait, chips, savon et huile de coco, et des meubles en bois de cocotier.'],ARMES:['shop','AR','Armurerie : batte, pistolet, UZI, fusil et munitions.'],BRICO:['shop','BC','BRICO : bois, pierre, ferraille pour construire.'],FERRAILLEUR:['shop','FR','Ferrailleur : achète et revend de la ferraille et des pierres. Arrive en voiture, scooter ou vélo devant la porte pour vendre ton véhicule (volé ou maquillé) contre argent ou ferraille.'],
  LAVERIE:['shop','LV','Laverie : change la couleur de ta tenue.'],TATOO:['shop','TT','Tatoueur : nouveau style.'],
  BANQUE:['service','BQ','Banque : mets ton argent à l\'abri.'],HOPITAL:['service','HP','Hôpital : soins gratuits, pharmacie.'],
  POLICE:['service','PO','Commissariat : paie tes amendes pour effacer tes étoiles.'],GARAGE:['service','GA','Garage : repeinture (efface les étoiles), réparation, voiture neuve.'],
@@ -7731,6 +7762,7 @@ const ITEMS={
  menu:{n:'Menu',ico:'[=]',col:'#ff9f43',heal:40},boisson:{n:'Boisson',ico:'(u)',col:'#48dbfb',heal:10},
  soda:{n:'Soda',ico:'|o|',col:'#ff6b6b',heal:8},cocktail:{n:'Cocktail',ico:'\\Y/',col:'#ff9ff3',heal:20},
  sandwich:{n:'Sandwich',ico:'<=>',col:'#feca57',heal:15},popcorn:{n:'Popcorn',ico:'{::}',col:'#fff3a0',heal:10},
+ eaucoco:{n:'Eau de coco',ico:'(o)',col:'#d8f0e0',heal:16},laitcoco:{n:'Lait de coco',ico:'(m)',col:'#f4f1e6',heal:20},chipscoco:{n:'Chips de coco',ico:'[c]',col:'#e6d3a1',heal:22},savoncoco:{n:'Savon au coco',ico:'[~]',col:'#cfeee0',hyg:35},huilecoco:{n:'Huile de coco',ico:'(h)',col:'#f2e6b8',hyg:20},
  cafe:{n:'Café',ico:'c',col:'#8a5a2b',heal:12},cacao:{n:'Iced cocoa',ico:'c',col:'#a0643c',heal:14},energy:{n:'Energy drink',ico:'E',col:'#f5d94a',heal:18},
  onigiri:{n:'Onigiri',ico:'o',col:'#f4f4f2',heal:22},banane:{n:'Banane',ico:'b',col:'#f5d94a',heal:12},mochi:{n:'Mochis choco',ico:'m',col:'#d9a05b',heal:20},
  trousse:{n:'Trousse de soin',ico:'[+]',col:'#ff4040',heal:35},
@@ -8066,7 +8098,7 @@ function boatGrid(view,body,jet,isPl){const key=`bt|${view}|${body}|${jet?1:0}|$
 const HORAIRE={
  '7-ELEVEN':null, 'HOPITAL':null, 'POLICE':null, 'MOTEL':null, 'HOTEL':null, 'TEMPLE':[5,20],
  'BANQUE':[9,16], 'AGENCE':[9,18], 'TAXIS':[7,19],
- 'GARAGE':[8,20], 'BRICO':[8,20], 'FERRAILLEUR':[8,20], 'ARMES':[10,21], 'LAVERIE':[7,22], 'TATOO':[12,22],
+ 'GARAGE':[8,20], 'COCOTERAIE':[6,18], 'BRICO':[8,20], 'FERRAILLEUR':[8,20], 'ARMES':[10,21], 'LAVERIE':[7,22], 'TATOO':[12,22],
  'GYM':[6,22], 'CINE':[13,24], 'ARCADE':[10,24], 'BOXE':[16,23],
  'BAR':[18,3], 'CLUB':[20,4], 'STRIP CLUB':[20,4],
  'NOUILLES':[6,2], 'PAD THAI':[10,23], 'TOM YUM':[10,23], 'SATAY':[10,23], 'SNACK':[7,23]};
