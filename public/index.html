@@ -195,6 +195,35 @@ body.touch #bA:active{background:#3a1a36}
  body.chestOpen #stkPanel .idet{order:-1;margin:0 0 6px}
  body.chestOpen #stkPanel .icell{height:40px}
 }
+
+/* ---- téléphone en plein écran sur mobile (le jeu est en pause) ---- */
+body.touch #mapPanel.open{position:fixed;inset:0;z-index:70;width:auto;max-height:none;overflow:hidden;display:flex;justify-content:center;align-items:stretch;background:#05060af2;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body.touch #mapPanel #phone{width:min(100%,560px);height:100%;border-radius:0;display:flex;flex-direction:column;padding:6px 6px 4px;box-shadow:none}
+body.touch #phScreen{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:14px}
+body.touch #phScreen .phApp.on{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+body.touch #appMap .maptools,body.touch #appMap #mapChips,body.touch #appMap #mapInfo{flex:0 0 auto}
+body.touch #mapView{flex:1;min-height:180px;position:relative}
+body.touch #mapView #map{height:100%!important;width:100%}
+body.touch #appSms,body.touch #appCont,body.touch #appBiens,body.touch #appVeh,body.touch #appList{max-height:none!important}
+body.touch #phDock{flex:0 0 auto;padding-bottom:2px}
+body.touch #phDock button{padding:8px 2px 6px}
+body.touch #phDock button b{font-size:20px}
+body.touch #phDock button small{font-size:9px}
+/* ---- écrans de chargement (ouverture du site, puis bouton Démarrer) ---- */
+#boot,#loadScr{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 32%,#1d1135 0%,#0a0e1c 62%,#070914 100%);color:#e8ecf6;font-family:'IBM Plex Mono',ui-monospace,monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;transition:opacity .5s}
+#boot .lg,#loadScr .lg{font-size:clamp(30px,9vw,72px);font-weight:700;letter-spacing:.06em;text-shadow:0 0 18px #ff3cac;line-height:1}
+#boot .lg span,#loadScr .lg span{color:#ff3cac}
+.ld-sub{opacity:.75;font-size:clamp(11px,3vw,16px)}
+.ld-bar{width:min(78vw,420px);height:14px;border:1px solid #3a3a55;border-radius:3px;background:#0d0d18;overflow:hidden;position:relative}
+.ld-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(90deg,#ff3cac 0 6px,#8a2a6a 6px 8px);box-shadow:0 0 10px #ff3cac88;transition:width .3s}
+#boot .ld-bar i{width:34%;animation:ldslide 1.2s ease-in-out infinite alternate}
+@keyframes ldslide{from{left:0}to{left:66%}}
+.ld-road{position:relative;width:min(86vw,460px);height:24px;overflow:hidden;border-bottom:2px dashed #3d4360}
+.ld-tuk{position:absolute;bottom:3px;left:-110px;white-space:pre;font-size:13px;font-weight:700;color:#ffd000;animation:ldtuk 2.4s linear infinite}
+@keyframes ldtuk{to{left:105%}}
+.ld-msg{font-size:clamp(12px,3.2vw,15px);color:#cfd8ea;min-height:1.4em}
+.ld-tip{max-width:min(86vw,460px);min-height:3em;font-size:clamp(11px,2.9vw,13px);color:#8fa3bd;line-height:1.45}
+.ld-pc{font-size:12px;color:#ff9af0;letter-spacing:.1em}
 #kbHint{display:block;font-size:11px;color:#666;padding:4px 8px;background:#0d0d14;text-align:center}
 body.touch #kbHint{display:none}
 .panel{position:absolute;z-index:6;right:8px;top:8px;background:#14141c;border:1px solid #3a3a4a;border-radius:6px;padding:12px;width:min(360px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;display:none;z-index:5;font-size:13px}
@@ -208,6 +237,9 @@ body.touch #kbHint{display:none}
 </style>
 </head>
 <body>
+<div id="boot"><div class="lg">STREET<span>ASCII</span></div><div class="ld-sub">Krung Thep — La Cité des Anges</div><div class="ld-road"><div class="ld-tuk">(_)=[TUK]=(_)</div></div><div class="ld-bar"><i></i></div><div class="ld-msg">Construction de Bangkok…</div><div class="ld-tip" id="bootTip"></div></div>
+<script>(function(){var T=('ontouchstart' in window||navigator.maxTouchPoints>0)?['Touche le cadre en haut à gauche pour voir toutes les infos.','Le téléphone (📱) contient la carte, tes biens, tes SMS et tes contacts.','Le coffre de ta voiture ou de ta maison se vide d’un seul geste.']:['Flèches ou ZQSD pour bouger, E pour interagir, Espace pour tirer.','M ouvre la carte, I l’inventaire, H te soigne.','Le coffre de ta voiture ou de ta maison se vide en un clic.'],i=0,e=document.getElementById('bootTip');if(e){e.textContent='Astuce : '+T[0];setInterval(function(){i=(i+1)%T.length;e.textContent='Astuce : '+T[i];},2600);}
+setTimeout(function(){var b=document.getElementById('boot');if(b){b.style.opacity=0;setTimeout(function(){b.remove();},600);}},30000);})();</script>
 <div id="app">
   <header>
     <span class="title">STREET<span>ASCII</span></span>
@@ -3423,7 +3455,7 @@ function titleScreen(){
  SLEEPING=true;const ov=document.createElement('div');ov.id='titleScr';
  ov.style.cssText="position:fixed;inset:0;z-index:9998;background:#090d1a;font-family:'IBM Plex Mono',monospace;color:#e8ecf6;overflow:hidden;transition:opacity .6s";
  ov.innerHTML=`<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas><div style="position:absolute;left:0;right:0;top:9%;text-align:center;pointer-events:none"><div style="font-size:clamp(34px,8vw,84px);font-weight:700;letter-spacing:.06em;text-shadow:0 0 18px #ff3cac">STREET<span style="color:#ff3cac">ASCII</span></div><div style="opacity:.8;font-size:clamp(12px,2.4vw,18px);margin-top:6px">Krung Thep — La Cité des Anges</div></div><div style="position:absolute;left:0;right:0;bottom:12%;text-align:center"><button id="startBtn" style="font:inherit;font-size:clamp(18px,3.6vw,26px);font-weight:700;padding:14px 44px;background:#ff3cac;color:#090d1a;border:0;border-radius:12px;box-shadow:0 0 30px #ff3cac88;cursor:pointer">COMMENCER</button><br><button id="lookTitleBtn" style="margin-top:12px;font:inherit;font-size:clamp(13px,2.6vw,16px);font-weight:700;padding:9px 22px;background:transparent;color:#e8ecf6;border:1px solid #556;border-radius:10px;cursor:pointer">PERSONNALISER ${PNAME.toUpperCase()}</button><div style="opacity:.55;font-size:12px;margin-top:10px">Dette au Boss : ${debt.toLocaleString('fr-FR')} ฿ · Relation mafia ${mafiaRel>0?'+':''}${mafiaRel}</div></div>`;
- document.body.appendChild(ov);const cv=ov.querySelector('canvas'),c=cv.getContext('2d');let alive=true;
+ document.body.appendChild(ov);{const b=document.getElementById('boot');if(b){b.style.opacity=0;setTimeout(()=>b.remove(),600);}}const cv=ov.querySelector('canvas'),c=cv.getContext('2d');let alive=true;
  const B=[];let seedv=7;const rr=()=>{seedv=(seedv*16807)%2147483647;return seedv/2147483647;};
  for(let x=0;x<400;){const w=3+Math.floor(rr()*7),h=4+Math.floor(rr()*(rr()<0.15?26:14)),kind=rr();B.push({x,w,h,kind,col:[[255,60,172],[80,220,255],[255,208,0],[160,120,255],[255,120,60]][Math.floor(rr()*5)]});x+=w+(rr()<0.3?1:0);}
  const tuks=[{x:-10,v:9,col:'#ffd000'},{x:30,v:12,col:'#ff3cac'},{x:70,v:-10,col:'#50dcff'}];
@@ -3451,8 +3483,30 @@ function titleScreen(){
   requestAnimationFrame(frame);};
  requestAnimationFrame(frame);
  ov.querySelector('#lookTitleBtn').onclick=()=>openLook(()=>{ov.querySelector('#lookTitleBtn').textContent='PERSONNALISER '+PNAME.toUpperCase();});
- ov.querySelector('#startBtn').onclick=()=>{try{audioInit();}catch(e){}alive=false;ov.style.opacity=0;setTimeout(()=>ov.remove(),650);SLEEPING=false;lastT=performance.now();
-  try{if(!localStorage.getItem('street-ascii-lore')){localStorage.setItem('street-ascii-lore','1');setTimeout(()=>showLore(true),500);}}catch(e){}};
+ ov.querySelector('#startBtn').onclick=()=>{if(ov._go)return;ov._go=1;try{audioInit();}catch(e){}
+  const L=showLoad();
+  setTimeout(()=>{alive=false;ov.remove();SLEEPING=false;lastT=performance.now();L.watch();
+   try{if(!localStorage.getItem('street-ascii-lore')){localStorage.setItem('street-ascii-lore','1');setTimeout(()=>showLore(true),1800);}}catch(e){}},380);};
+}
+// écran de chargement après « Démarrer » : barre de progression, message qui change, astuce ; disparaît quand le jeu tourne
+function showLoad(){
+ const touch=document.body.classList.contains('touch');
+ const tips=touch?['Touche le cadre en haut à gauche pour voir toutes les infos.','Le téléphone (📱) contient la carte, tes biens, tes SMS et tes contacts.','Joystick pour bouger · TIR à gauche · ENTRER à droite.']:['Flèches ou ZQSD pour bouger, E pour interagir, Espace pour tirer.','M ouvre la carte, I l’inventaire, H te soigne.','Clique sur un joueur pour lui parler ou l’inviter dans ton gang.'];
+ const msgs=['Réveil de la ville…','Allumage des néons…','Les tuk-tuks prennent la route…','Chargement de ta partie…','C’est parti !'];
+ const d=document.createElement('div');d.id='loadScr';d.style.opacity=0;
+ d.innerHTML='<div class="lg">STREET<span>ASCII</span></div><div class="ld-road"><div class="ld-tuk">(_)=[TUK]=(_)</div></div><div class="ld-bar"><i></i></div><div class="ld-pc">0 %</div><div class="ld-msg"></div><div class="ld-tip">Astuce : '+tips[Math.floor(Math.random()*tips.length)]+'</div>';
+ document.body.appendChild(d);requestAnimationFrame(()=>{d.style.opacity=1;});
+ const bar=d.querySelector('.ld-bar i'),pc=d.querySelector('.ld-pc'),mg=d.querySelector('.ld-msg');
+ const t0=performance.now(),MIN=2200;let frames=0,watching=false,done=false,p=0;
+ const step=()=>{if(done)return;const el=performance.now()-t0;
+  // la progression suit le temps mais n'atteint 100 % que quand le jeu a tourné quelques images
+  const target=watching&&frames>=12&&el>=MIN?1:Math.min(0.9,el/MIN*0.9);
+  p+=(target-p)*0.12;if(target===1&&p>0.985)p=1;
+  bar.style.width=Math.round(p*100)+'%';pc.textContent=Math.round(p*100)+' %';mg.textContent=msgs[Math.min(msgs.length-1,Math.floor(p*msgs.length*0.999))];
+  if(p>=1){done=true;setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),600);},250);return;}
+  requestAnimationFrame(step);};
+ requestAnimationFrame(step);
+ return{watch(){watching=true;const f=()=>{if(done)return;frames++;requestAnimationFrame(f);};requestAnimationFrame(f);}};
 }
 function drawPerson(x,y,o){
  if(roofCovered(x,y))return;
