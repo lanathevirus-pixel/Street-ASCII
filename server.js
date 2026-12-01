@@ -159,6 +159,17 @@ async function api(req, res, url) {
     store.set('world', w); u.gid = id; store.set('user:' + u.id, u);
     return json(res, 200, vueMonde(w, u));
   }
+  if (p === '/api/gang/rename' && req.method === 'POST') {
+    const w = monde(), g = u.gid && w.gangs[u.gid];
+    if (!g) return json(res, 400, { err: 'Tu n’as pas de gang.' });
+    if (g.chef !== u.id) return json(res, 403, { err: 'Seul le chef peut renommer le gang.' });
+    const nom = propre(b.nom, 16);
+    if (nom.length < 3) return json(res, 400, { err: 'Nom (3+) requis.' });
+    if (NPC_NOMS.includes(lc(nom))) return json(res, 409, { err: 'Ce nom est pris par un gang de la ville.' });
+    for (const o of Object.values(w.gangs)) if (o.id !== g.id && lc(o.nom) === lc(nom)) return json(res, 409, { err: 'Un gang porte déjà ce nom.' });
+    g.nom = nom; store.set('world', w);
+    return json(res, 200, vueMonde(w, u));
+  }
   if (p === '/api/gang/invite' && req.method === 'POST') {
     const w = monde(); const g = w.gangs[u.gid];
     if (!g) return json(res, 400, { err: 'Tu n’as pas de gang.' });
