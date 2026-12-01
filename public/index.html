@@ -1332,7 +1332,7 @@ function updateCar(c,dt){
 // ---------------- IA passants ----------------
 function updatePed(p,dt){
  if(p.cust)return;
- if(p.flic){if(p.state==='down'){p.timer-=dt;if(p.timer<=0){p.state='walk';p.timer=0;}return;}majFlic(p,dt);return;}
+ if(p.flic){if(p.state==='down'){if(p.goon)return;p.timer-=dt;if(p.timer<=0){p.state='walk';p.timer=0;}return;}majFlic(p,dt);return;}
  // il nous emmène quelque part : il marche vers sa destination, pas vers nous
  if(p.lead){
   p.lead.t-=dt;
@@ -1364,12 +1364,13 @@ function updatePed(p,dt){
   if(p.moving){p.t+=sF*dt;if(p.t>=1){p.cx=p.nx;p.cy=p.ny;p.t=0;p.moving=false;}}
   if(!p.moving){const dx=player.x-(p.cx+.5),dy=player.y-(p.cy+.5);p.dir=dir8(dx,dy);p._fa=Math.atan2(dy,dx);}
   if(p===CHAT||p.halt>0)return;}
- if(p.state==='down'){p.timer-=dt;if(p.timer<=0){p.state=pedAggro(p)&&Math.random()<0.5?'fight':'flee';p.timer=p.state==='fight'?12:4;}return;}
+ if(p.state==='down'){if(p.goon)return;p.timer-=dt;if(p.timer<=0){p.state=pedAggro(p)&&Math.random()<0.5?'fight':'flee';p.timer=p.state==='fight'?12:4;}return;}
  // il vient en découdre : il se rapproche puis frappe
  if(p.state==='fight'){
   p.timer-=dt;
   const dx=player.x-(p.cx+.5),dy=player.y-(p.cy+.5),dd=Math.hypot(dx,dy);
-  if(p.timer<=0||dd>10||player.car||taxiRide||inside){p.state='walk';p.hitCd=0;return;}
+  if(p.goon&&inside)return;
+  if(p.timer<=0||(!p.goon&&(dd>10||player.car||taxiRide||inside))){p.state='walk';p.hitCd=0;return;}
   p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);
   const sF=4.2*SPDK;
   if(p.moving){p.t+=sF*dt;if(p.t>=1){p.cx=p.nx;p.cy=p.ny;p.t=0;p.moving=false;}return;}
@@ -7285,7 +7286,7 @@ function sleepAnim(where,done){
   if(t>=1){setTimeout(finish,900);return;}requestAnimationFrame(frame);};
  frame();
 }
-function sleepTo8(){const h=hour();time+=((8-h+24)%24||24)*DAYLEN/24;player.hp=player.maxHp;metier._soir=0;}
+function sleepTo8(){player.hp=player.maxHp;metier._soir=0;}
 function menu(title,text,items){showTalk(title,text,items.map(it=>({label:it[0],fn:it[1]})).concat([{label:'Fermer'}]));}
 // ===================== CINÉMATIQUES (boxe thaï, machines à sous) =====================
 function cinematic(title,frames,dur,done,fsz){
@@ -8054,9 +8055,10 @@ function drawGarageFronts(inV){
   if(night)addLight(d.x+0.5,d.y-0.2,7,1.3,1.05,0.6);
  }}
 // sauvegarde des nouveautés
-function extraSave(o){o.pc=PCONT;o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day};o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
+function extraSave(o){o.pc=PCONT;o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day,cai:GANG.caisse|0};o.nv=(typeof NPCV!=='undefined')?NPCV:null;o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
 var PL_PEND=null;
-function extraLoad(s){if(!s)return;if(s.pc&&typeof s.pc==='object')for(const k in s.pc)if(typeof s.pc[k]==='string')PCONT[String(k).slice(0,40)]=s.pc[k].slice(0,20);PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));const OLDW=s.W&&s.W!==W?s.W:0,MO=OLDW?migOff(OLDW):[0,0];if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x+MO[0];player.y=+s.pos.y+MO[1];}if(s.gang&&typeof s.gang==='object'){const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
+function extraLoad(s){if(!s)return;if(s.pc&&typeof s.pc==='object')for(const k in s.pc)if(typeof s.pc[k]==='string')PCONT[String(k).slice(0,40)]=s.pc[k].slice(0,20);PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));const OLDW=s.W&&s.W!==W?s.W:0,MO=OLDW?migOff(OLDW):[0,0];if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x+MO[0];player.y=+s.pos.y+MO[1];}if(s.nv&&Array.isArray(s.nv)&&s.nv.length===10)NPCV=s.nv.map(m=>{const o={};if(m&&typeof m==='object')for(const k in m)if(['tigres','lotus','naga'].includes(k))o[k]=Math.max(0,Math.min(120,m[k]|0));return o;});
+ if(s.gang&&typeof s.gang==='object'){GANG.caisse=Math.max(0,Math.min(1e7,s.gang.cai|0));const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
  if(typeof s.time==='number'&&s.time>0&&isFinite(s.time))time=s.time;
  vehLoad(s.veh,OLDW);
  PL_PEND.braqV=s.braqV;PL_PEND.butin=s.butin;
@@ -10777,11 +10779,11 @@ function gangPlayers(){const L=[];
  return L;}
 function gangMeta(){const m={};for(const g of NPCG)m[g.id]={nom:g.nom,tag:g.tag,col:g.col,npc:1};
  for(const p of gangPlayers())if(!m[p.gid])m[p.gid]={nom:p.gn,tag:p.gtag,col:p.gc,npc:0};return m;}
-function gangStr(){const S=GD.map(d=>{const o={};if(d.own)o[d.own]=NPC_FORCE;return o;});
+function gangStr(){const S=GD.map((d,i)=>Object.assign({},npcPts(i)));
  for(const p of gangPlayers())for(const k in(p.gi||{})){const i=+k;if(S[i])S[i][p.gid]=(S[i][p.gid]||0)+Math.max(0,Math.min(200,p.gi[k]|0));}
  return S;}
 function gangOwners(){const S=gangStr();
- return S.map((o,i)=>{let best=GD[i].own||null,bp=best?NPC_FORCE:LIBRE_FORCE;for(const g in o)if(o[g]>bp){best=g;bp=o[g];}return{own:best,pts:bp,S:o};});}
+ return S.map((o,i)=>{let best=null,bp=LIBRE_FORCE;for(const g in o)if(o[g]>bp){best=g;bp=o[g];}return{own:best,pts:bp,S:o};});}
 function gangClassement(){const O=gangOwners(),M=gangMeta(),c={};for(const g in M)c[g]=0;
  for(const o of O)if(o.own&&c[o.own]!==undefined)c[o.own]++;
  const L=Object.keys(c).map(g=>({gid:g,n:c[g],m:M[g]})).sort((a,b)=>b.n-a.n);
@@ -10826,7 +10828,7 @@ function gangMenu(){
   const on=gangPlayers().filter(p=>p.gid===me.id);
   h='<div style="margin-bottom:6px"><b style="color:'+me.col+'">['+escX(me.tag)+'] '+escX(me.nom)+'</b> · en ligne : '+(cloudOn()?NETP.filter(p=>p.gid===me.id).map(p=>escX(p.nom)).concat([escX(PNAME)]):on.map(p=>escX(p.nom))).join(', ')+'</div>'+h
    +'<div style="margin-top:8px;font-size:11px;color:#8fa3bd">Gagne des territoires : un racketteur menace parfois un commerçant d’un quartier qui n’est pas à toi — mets-le K.O. (+'+RACKET_PTS+' points). Tes alliés en ligne cumulent leurs points avec les tiens. Chaque territoire rapporte chaque jour la somme de ses commerces (voir la liste ci-dessus). Pour recruter, touche un joueur dans la rue.</div>';
-  showTalk('🏴 Ton gang',h,[{label:'✏️ Renommer le gang',fn:()=>gangRenomme()},{label:'🚪 Quitter le gang',fn:()=>gangQuitter()},{label:'Fermer'}]);return;}
+  showTalk('🏴 Ton gang',h,[{label:'💰 Caisse du gang : '+caisseVal().toLocaleString('fr-FR')+' ฿',fn:()=>caisseMenu()},{label:'⚔ Guerres',fn:()=>warMenu()},{label:'✏️ Renommer le gang',fn:()=>gangRenomme()},{label:'🚪 Quitter le gang',fn:()=>gangQuitter()},{label:'Fermer'}]);return;}
  h+='<div style="margin-top:10px;color:#cfd8ea">Fonde ton gang ('+GANG_COUT+' ฿) :</div>'
   +'<input id="gnNom" maxlength="16" placeholder="Nom du gang" autocomplete="off" style="margin-top:6px;width:100%;box-sizing:border-box;background:#090d1a;color:#fff;border:1px solid #2b3144;border-radius:8px;padding:8px 10px;font:14px monospace">'
   +'<div style="display:flex;gap:6px;margin-top:6px"><input id="gnTag" maxlength="4" placeholder="SIGLE" autocomplete="off" style="width:90px;background:#090d1a;color:#ffd54a;border:1px solid #2b3144;border-radius:8px;padding:8px;font:700 14px monospace;text-transform:uppercase">'
@@ -10841,14 +10843,13 @@ function gangMenu(){
 // ---------- racket : proteger les commercants ----------
 var racket=null,racketCD=70,racketGps=0;
 function racketTick(dt){
+ try{assTick(dt);npcLocalTick(dt);}catch(e){}
  const d=dayNow();
  if(GANG.me){
   if(GANG.day<0)GANG.day=d;
   if(d>GANG.day){const n=Math.min(3,d-GANG.day);GANG.day=d;
    const O=gangOwners(),mine=[];O.forEach((o,i)=>{if(o.own===GANG.me.id)mine.push(i);});
-   if(mine.length){const g=mine.reduce((a,i)=>a+districtIncome(i),0)*n;money+=g;toast('🏴 Tribut des commerçants : +'+g.toLocaleString('fr-FR')+' ฿ ('+mine.length+' territoire'+(mine.length>1?'s':'')+')',3600);
-    if(Math.random()<0.35){const j=mine[Math.floor(Math.random()*mine.length)],ow=GD[j].own,M=gangMeta();
-     if(!cloudOn()&&ow&&(GANG.gi[j]|0)>0){GANG.gi[j]=Math.max(0,(GANG.gi[j]|0)-8);toast('⚔ '+M[ow].nom+' contre-attaque à '+dNom(j)+' : −8 points d’influence.',3600);}}
+   if(mine.length){const g=mine.reduce((a,i)=>a+districtIncome(i),0)*n,cai=Math.round(g*0.3);money+=g-cai;caisseDepose(cai);toast('🏴 Tribut des commerçants : +'+(g-cai).toLocaleString('fr-FR')+' ฿ · +'+cai.toLocaleString('fr-FR')+' ฿ en caisse ('+mine.length+' territoire'+(mine.length>1?'s':'')+')',3800);
     gangSave();}}
  }
  if(racket){
@@ -10898,6 +10899,7 @@ function netPlayerMenu(q){
  if(q.car&&q.uid&&!PAX&&!player.car&&!player.bike&&!taxiRide&&!player.ride&&!inside){const n=1+NETP.filter(p=>p.rd===q.uid).length,cap=paxCap(q),ve=q.bt===2?'jet-ski':q.bt===1?'bateau':'voiture';
   if(n<cap)B.splice(1,0,{label:'Monter dans son '+ve+' ('+n+'/'+cap+')',fn:()=>paxMonte(q)});else B.splice(1,0,{label:'Plein : '+ve+' ('+cap+'/'+cap+')',fn:()=>toast('Il n’y a plus de place.',1800)});}
  if(GANG.me&&!meme&&q.uid)B.splice(1,0,{label:'🏴 Inviter dans [' +GANG.me.tag+']',fn:()=>netInviter(q)});
+ if(cloudOn()&&GANG.me&&q.gid&&!meme&&estChef()&&!enGuerre(q.gid))B.splice(1,0,{label:'⚔ Déclarer la guerre à ['+escX(g?g.tag:'?')+']',fn:()=>gangApi('war',{vs:q.gid},()=>toast('⚔ Guerre déclarée !',3000))});
  if(!GANG.me)B.splice(1,0,{label:'🏴 Fonder un gang',fn:gangMenu});
  B.push({label:'Fermer'});
  showTalk('JOUEUR',h,B);}
@@ -10976,8 +10978,8 @@ const COMM_D=[
  ['bijouterie','marché de nuit','stand de street food','pharmacie','salon de massage']];   // Yaowarat
 const COMM_K=[0.6,0.9,1.3,1.6,1.5,1.4,0.9,0.35,0.3,1.2];
 function commerces(i){return COMM_D[i].map(n=>[n.charAt(0).toUpperCase()+n.slice(1),Math.round(COMM_BASE[n]*COMM_K[i])]);}
-// tribut quotidien d'un territoire : 500 ฿ minimum (quartiers pauvres) jusqu'à 6000 ฿ (quartiers riches)
-function districtIncome(i){const k=COMM_K[i];return Math.round((500+Math.max(0,Math.min(1,(k-0.3)/1.3))*5500)/50)*50;}
+// tribut quotidien d'un territoire : 350 ฿ minimum jusqu’à 4200 ฿ (quartiers riches)
+function districtIncome(i){const k=COMM_K[i];return Math.round((350+Math.max(0,Math.min(1,(k-0.3)/1.3))*3850)/50)*50;}
 function commerceAt(i){const L=commerces(i);return L[Math.floor(Math.random()*L.length)];}
 
 // ---------------- monde partagé sur le serveur (comptes) ----------------
@@ -11027,7 +11029,8 @@ function pvpRecoit(s){
   LASTH={uid:s.uid,nom:s.nom,t:Date.now()};hurt(Math.max(1,Math.min(40,h.dmg|0)),'💥 '+String(s.nom).slice(0,10));}
  for(const k of s.kb||[])if(k.to===NETUID&&s.uid&&!vu('k|'+s.uid+'|'+k.t)){
   if(!LASTV||LASTV.uid!==s.uid||Date.now()-LASTV.t>20000)continue;const n=Math.max(0,Math.min(300,k.amt|0));
-  money+=n;toast('🥊 '+s.nom+' est K.O. ! Tu ramasses '+n+' ฿',3600,true);sfx&&sfx('coin');LASTV=null;try{saveGame();}catch(e){}}
+  money+=n;toast('🥊 '+s.nom+' est K.O. ! Tu ramasses '+n+' ฿',3600,true);sfx&&sfx('coin');LASTV=null;try{saveGame();}catch(e){}
+  if(GANG.me&&s.gid&&s.gid!==GANG.me.id&&enGuerre(s.gid)){const dd=distOf(player.x,player.y);gangApi('ko',{vic:s.gid,d:dd},()=>toast('⚔ Guerre : +8 influence à '+dNom(dd),3200));}}
  for(const sh of s.sh||[])if(s.uid&&!vu('s|'+s.uid+'|'+sh.t)){const a=+sh.a||0,x=+sh.x,y=+sh.y;if(!inB(Math.floor(x),Math.floor(y)))continue;
   if(Date.now()-sh.t>3000)continue;bullets.push({x:x+Math.cos(a)*0.5,y:y+Math.sin(a)*0.5,vx:Math.cos(a)*30,vy:Math.sin(a)*30,life:0.25,dmg:0,fx:1});}}
 // la victime annonce son K.O. à celui qui l'a frappé en dernier
@@ -12365,6 +12368,136 @@ function stallMenu(s){
   jus:['JUS FRAIS','Canne à sucre, noix de coco, jus d’orange pressé.',[['Jus pressé 6 ฿ (+10 % faim, +2 ♥)',6,()=>{mange(4);heal(2);}],['Bière Chang 35 ฿ (dans le sac)',35,()=>addItem('biere')]]],
   fruit:['FRUITS DÉCOUPÉS','Mangue, ananas, pastèque en sachet.',[['Mangue 12 ฿ (+30 % faim)',12,()=>mange(12)],['Ananas 8 ฿ (+20 % faim)',8,()=>mange(8)]]]}[s.k];
  menu(T[0]+' · '+s.nom,'<b style="color:#ffd54a">Sawasdee !</b> '+T[1]+'<br><span style="color:#9ab">En poche : <b>'+money+' ฿</b></span>',T[2].map(it=>[it[0],()=>buy(it[1],it[2],it[0].split(' ')[0])]));}
+// =====================================================================
+//  GUERRE DES GANGS : rivaux IA qui se battent entre eux, assauts en direct
+//  sur tes territoires, caisse commune, guerres entre gangs de joueurs.
+// =====================================================================
+var NPCV,NEWSID=-1,ASS=null,assHud=null;var assCD=240,npcCD=60;
+var NPC_IDS=['tigres','lotus','naga'];
+function npcBase(){return['naga','lotus','lotus','tigres','tigres','tigres',null,'naga','naga','lotus'];}
+function npcInit(){if(!Array.isArray(NPCV)||NPCV.length!==10)NPCV=npcBase().map(g=>g?{[g]:60}:{});}
+function npcPts(i){if(cloudOn()&&WORLD&&WORLD.npc&&WORLD.npc[i])return WORLD.npc[i];npcInit();return NPCV[i]||{};}
+// un tour de guerre entre gangs de la ville (meme logique cote serveur)
+function warEvent(npc,base,names,dn,R){
+ const d=Math.floor(R()*10),m=npc[d];
+ if(base[d]&&(m[base[d]]||0)<60)m[base[d]]=Math.min(60,(m[base[d]]||0)+4);
+ const ids=Object.keys(m).filter(k=>m[k]>0).sort((a,b)=>m[b]-m[a]),def=ids[0]||null;
+ const pool=['tigres','lotus','naga'].filter(g=>g!==def),att=pool[Math.floor(R()*pool.length)];
+ if(!def){m[att]=(m[att]||0)+25;return names[att]+' s’installe à '+dn(d)+'.';}
+ const dl=10+Math.floor(R()*12),was=m[att]||0,dp=m[def];
+ m[att]=Math.min(120,was+dl);m[def]=Math.max(0,dp-Math.round(dl*0.8));
+ if(m[att]>m[def]&&was<=dp)return names[att]+' prend '+dn(d)+' aux '+names[def]+' !';
+ return names[att]+' attaque '+dn(d)+' ('+names[def]+' résistent).';}
+function npcNames(){const o={};for(const g of NPCG)o[g.id]=g.nom;return o;}
+function npcLocalTick(dt){
+ if(cloudOn())return;npcCD-=dt;if(npcCD>0)return;npcCD=80+Math.random()*50;
+ npcInit();const t=warEvent(NPCV,npcBase(),npcNames(),dNom,Math.random);if(t)toast('📰 '+t,3600);}
+function newsTick(){if(!cloudOn()||!WORLD||!WORLD.news)return;
+ const L=WORLD.news;if(NEWSID<0){NEWSID=L.length?L[L.length-1].id:0;return;}
+ for(const n of L)if(n.id>NEWSID){NEWSID=n.id;toast('📰 '+n.txt,3600);}}
+setInterval(newsTick,4000);
+
+// ---------- caisse commune ----------
+var FORT_COUT=1000;
+function caisseVal(){return cloudOn()?((WORLD&&WORLD.cai)|0):(GANG.caisse|0);}
+function estChef(){return !cloudOn()||!!(WORLD&&WORLD.chef);}
+function caisseDepose(a){a=Math.round(a);if(a<=0||!GANG.me)return;
+ if(cloudOn())gangApi('caisse',{op:'dep',amt:a},()=>{});else GANG.caisse=(GANG.caisse|0)+a;}
+function caisseMenu(){
+ const me=GANG.me;if(!me)return;const c=caisseVal();
+ const B=[];
+ for(const a of[100,1000])B.push({label:'⬇ Déposer '+a+' ฿',fn:()=>{if(money<a)return toast('Pas assez d’argent.',2000);
+   if(cloudOn())gangApi('caisse',{op:'dep',amt:a},()=>{money-=a;toast('💰 +'+a+' ฿ dans la caisse.',2200);gangSave();});
+   else{money-=a;GANG.caisse=(GANG.caisse|0)+a;toast('💰 +'+a+' ฿ dans la caisse.',2200);gangSave();}}});
+ if(estChef())for(const a of[500,2000])B.push({label:'⬆ Retirer '+a+' ฿',fn:()=>{if(caisseVal()<a)return toast('Caisse insuffisante.',2000);
+   if(cloudOn())gangApi('caisse',{op:'ret',amt:a},()=>{money+=a;toast('💰 −'+a+' ฿ retirés.',2200);gangSave();});
+   else{GANG.caisse-=a;money+=a;toast('💰 −'+a+' ฿ retirés.',2200);gangSave();}}});
+ B.push({label:'🛡 Fortifier un territoire ('+FORT_COUT+' ฿ de la caisse)',fn:()=>fortMenu()});
+ B.push({label:'Retour',fn:()=>gangMenu()});
+ showTalk('💰 Caisse du gang','<b style="font-size:16px;color:#ffd54a">'+c.toLocaleString('fr-FR')+' ฿</b><div style="margin-top:6px;font-size:12px;color:#8fa3bd">30 % du tribut quotidien y est versé. Elle sert à fortifier tes territoires (+15 influence).</div>',B);}
+function fortMenu(){
+ const me=GANG.me,O=gangOwners(),mine=[];O.forEach((o,i)=>{if(o.own===me.id)mine.push(i);});
+ if(!mine.length)return toast('Aucun territoire à fortifier.',2400);
+ showTalk('🛡 Fortifier','Choisis le territoire à renforcer ('+FORT_COUT+' ฿).',mine.map(i=>({label:dNom(i)+' ('+(gangStr()[i][me.id]||0)+' pts)',fn:()=>{
+  if(caisseVal()<FORT_COUT)return toast('La caisse ne contient pas '+FORT_COUT+' ฿.',2600);
+  if(cloudOn())return gangApi('fort',{d:i},()=>toast('🛡 '+dNom(i)+' fortifié : +15 influence.',3000));
+  GANG.caisse-=FORT_COUT;GANG.gi[i]=Math.min(200,(GANG.gi[i]|0)+15);gangSave();toast('🛡 '+dNom(i)+' fortifié : +15 influence.',3000);
+ }})).concat([{label:'Retour',fn:()=>caisseMenu()}]));}
+
+// ---------- guerres entre joueurs ----------
+function guerres(){const W=(WORLD&&WORLD.wars)||[],me=GANG.me;if(!me)return[];const t=Date.now();
+ return W.filter(w=>w.until>t&&(w.a===me.id||w.b===me.id));}
+function enGuerre(g){const me=GANG.me;return !!me&&guerres().some(w=>w.a===g||w.b===g);}
+function warMenu(){
+ const me=GANG.me;if(!me)return;const M=gangMeta(),G=guerres();
+ let h='';
+ if(!cloudOn())h='En solo, ce sont les gangs de la ville qui t’attaquent (alerte puis combat sur place). Les guerres entre joueurs demandent un compte en ligne.';
+ else{h=G.length?G.map(w=>{const o=w.a===me.id?w.b:w.a,m=M[o];return '⚔ contre <b style="color:'+(m?m.col:'#fff')+'">'+escX(m?m.nom:'?')+'</b> encore '+Math.max(1,Math.round((w.until-Date.now())/60000))+' min';}).join('<br>'):'Aucune guerre en cours.';
+  h+='<div style="margin-top:6px;font-size:12px;color:#8fa3bd">Pendant une guerre, chaque joueur ennemi mis K.O. te rapporte +8 influence dans le quartier (et leur en retire 8). Seul le chef déclare la guerre (45 min).</div>';}
+ const B=[];
+ if(cloudOn()&&estChef())for(const id in WORLD.gangs)if(id!==me.id&&!enGuerre(id))B.push({label:'⚔ Déclarer la guerre à ['+WORLD.gangs[id].tag+'] '+WORLD.gangs[id].nom,fn:()=>gangApi('war',{vs:id},()=>toast('⚔ Guerre déclarée !',3000))});
+ B.push({label:'Retour',fn:()=>gangMenu()});showTalk('⚔ Guerres',h,B);}
+
+// ---------- assauts en direct ----------
+function hudAss(t){if(!assHud){assHud=document.createElement('div');assHud.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:60;background:#2a0d12ee;border:1px solid #ff5a5a;color:#ffd9d9;font:700 12px monospace;padding:5px 10px;border-radius:9px;pointer-events:none;white-space:nowrap';document.body.appendChild(assHud);}
+ assHud.style.display=t?'block':'none';if(t)assHud.textContent=t;}
+function gangGagne(d,pts,att){
+ if(cloudOn())return gangApi('inf',{d,pts,att},()=>{});
+ GANG.gi[d]=Math.min(200,(GANG.gi[d]|0)+pts);npcInit();if(NPCV[d]&&NPCV[d][att])NPCV[d][att]=Math.max(0,NPCV[d][att]-10);gangSave();}
+function gangPerd(d,pts,att){
+ if(cloudOn())return gangApi('loss',{d,pts,att},()=>{});
+ GANG.gi[d]=Math.max(0,(GANG.gi[d]|0)-pts);npcInit();if(NPCV[d])NPCV[d][att]=Math.min(120,(NPCV[d][att]||0)+pts);gangSave();}
+function assDansDistrict(){return !inside&&distOf(player.x,player.y)===ASS.d;}
+function assSpawn(){
+ const A=ASS,M=gangMeta()[A.att],n=3+Math.round(COMM_K[A.d]*1.5)+A.wave;
+ for(let i=0;i<n;i++){const c=findCell(t=>pedWalk(t),7,12,true);if(!c)continue;
+  const p=addPed(c.x,c.y);p.color=M?M.col:'#c01818';p.hat=true;p.hair='#111111';p.bike=null;p.goon=A.att;p.state='fight';p.timer=99;p.hitCd=1+Math.random();p.gun=Math.random()<0.3+0.12*A.wave;p.gcd=2+Math.random()*2;A.goons.push(p);}
+ A.wave++;A.pause=0;toast('⚔ Vague '+A.wave+'/'+A.waves+' : '+n+' hommes des '+(M?M.nom:'rivaux')+' arrivent !',3200,true);try{sfx('alarm');}catch(e){}}
+function assFin(win,soft){
+ const A=ASS;ASS=null;hudAss('');assCD=420+Math.random()*420;
+ for(const g of A.goons){g.goon=0;if(g.state!=='down'){g.state='flee';g.timer=6;}}
+ if(gpsPin&&gpsPin.name==='Assaut'){gpsPin=null;routeFor='';}
+ const M=gangMeta(),an=M[A.att]?M[A.att].nom:'les rivaux';
+ if(win){const r=Math.round(districtIncome(A.d)*0.25/10)*10+200;money+=r;gangGagne(A.d,12,A.att);try{sfx('coin');}catch(e){}
+  toast('🏴 Assaut repoussé à '+dNom(A.d)+' ! +'+r+' ฿ · +12 influence',5200,true);}
+ else{const p=soft?8:12;gangPerd(A.d,p,A.att);toast('💀 '+an+' ont frappé '+dNom(A.d)+' : −'+p+' influence (tu perds du terrain petit à petit).',5200,true);}}
+function assTick(dt){
+ const me=GANG.me;
+ if(!me){if(ASS)assFin(0,1);return;}
+ if(!ASS){
+  if(inside||stars>0||taxiRide||player.ride||mission)return;
+  assCD-=dt;if(assCD>0)return;
+  const O=gangOwners(),mine=[];O.forEach((o,i)=>{if(o.own===me.id)mine.push(i);});
+  if(!mine.length){assCD=120;return;}
+  const d=mine[Math.floor(Math.random()*mine.length)],att=NPC_IDS[Math.floor(Math.random()*3)],M=gangMeta();
+  ASS={d,att,ph:'warn',t:100,wave:0,waves:2,goons:[],tf:0,pause:0,away:0};
+  gpsPin={x:GD[d].x,y:GD[d].y,name:'Assaut'};routeFor='';try{updateGPS(0);}catch(e){}
+  toast('⚔ ALERTE : les '+M[att].nom+' vont attaquer '+dNom(d)+' ! Va défendre ton territoire — GPS posé.',6500,true);try{sfx('alarm');}catch(e){}
+  return;}
+ const A=ASS;
+ if(A.ph==='warn'||A.ph==='wait'){
+  A.t-=dt;
+  if(A.ph==='warn'&&A.t<=0){A.ph='wait';A.t=50;toast('⚔ L’assaut commence à '+dNom(A.d)+' ! Rejoins le quartier !',4200,true);}
+  if(A.ph==='wait'&&assDansDistrict()){A.ph='fight';assSpawn();return;}
+  if(A.ph==='warn'&&assDansDistrict()&&A.t<80){A.ph='fight';assSpawn();return;}
+  if(A.ph==='wait'&&A.t<=0){assFin(0,1);return;}
+  hudAss('⚔ '+dNom(A.d)+' : '+(A.ph==='warn'?'assaut dans '+Math.ceil(A.t)+' s':'rejoins le quartier ! '+Math.ceil(A.t)+' s'));return;}
+ // combat
+ A.tf+=dt;
+ if(!assDansDistrict()){A.away+=dt;if(inside)A.away=Math.max(0,A.away-dt*0.5);}else A.away=0;
+ if(A.away>25||A.tf>240){assFin(0);return;}
+ let vivants=0;
+ for(const g of A.goons){
+  if(!peds.includes(g)||g.state==='down')continue;vivants++;
+  if(g.state!=='fight'){g.state='fight';}g.timer=99;
+  if(g.gun&&!inside&&!player.car){const dx=player.x-(g.cx+.5),dy=player.y-(g.cy+.5),dd=Math.hypot(dx,dy);g.gcd-=dt;
+   if(g.gcd<=0&&dd>2&&dd<9){g.gcd=1.8+Math.random()*1.4;const a=Math.atan2(dy,dx);
+    bullets.push({x:g.cx+.5+Math.cos(a)*0.5,y:g.cy+.5+Math.sin(a)*0.5,vx:Math.cos(a)*30,vy:Math.sin(a)*30,life:0.28,dmg:0,fx:1});
+    if(Math.random()<0.55)hurt(3+Math.floor(Math.random()*3),'🔫');}}}
+ hudAss('⚔ '+dNom(A.d)+' · vague '+Math.min(A.wave,A.waves)+'/'+A.waves+' · ennemis : '+vivants);
+ if(!vivants){
+  if(A.wave>=A.waves){assFin(1);return;}
+  A.pause+=dt;if(A.pause>5){A.goons=[];assSpawn();}}}
 // =====================================================================
 //  MULTIJOUEUR
 //  Tous ceux qui ont la page ouverte en meme temps se voient marcher
