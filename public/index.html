@@ -1137,6 +1137,7 @@ for(const z of REDZ){const spots=[];
   p.hair=rnd(['#111','#2b1a12','#7a2e1a','#c9a25a','#d0307a']);}}
 const WORKN=(()=>{let n=0;for(const p of peds)if(p.work)n++;return n;})();
 // ---- 3 fourrières : là où finit ta voiture après une arrestation ou un K.O. ----
+var deal={ok:false,on:false,cd:8,gain:0,vide:0};   // dealer : déclaré tôt, la sauvegarde est relue avant les modules suivants
 var PCONT={};   // joueurs avec qui on a échangé au moins un message : uid -> nom (sauvegardé)
 const POUNDS=[];const pound=[];
 for(const[nm,tx,ty]of[['SIAM',150,62],['THONBURI',34,110],['SATHORN',150,150]].map(([a,b,c])=>[a,Math.round(b*SCX),Math.round(c*SCY)])){let best=null,bd=1e9;
@@ -12039,7 +12040,7 @@ Object.assign(ITEMS,{
  whisky:{n:'Whisky',ico:'|W|',col:'#c8761e',drug:'whisky',w:0.6},
  cigarette:{n:'Cigarette',ico:'/=',col:'#e8d8b0',smoke:1,w:0.05}});
 const DRUG_PX={joint:30,cocaine:140,xtazy:90};   // prix de la rue
-var drug=null,drugDose=0,deal={ok:false,on:false,cd:8,gain:0,vide:0};
+var drug=null,drugDose=0;
 function drugUse(id){
  const it=ITEMS[id];if(!bag[id])return;
  bag[id]--;if(!bag[id])delete bag[id];
