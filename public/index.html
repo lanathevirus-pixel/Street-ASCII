@@ -261,7 +261,7 @@ body.touch #kbHint{display:none}
       <p><b>📦 Coffres :</b> E près d’un coffre (maison) ou bouton « Coffre » de l’inventaire près d’une voiture : le panneau du coffre s’ouvre à gauche de ton inventaire. Choisis un objet d’un côté ou de l’autre, fixe la quantité au curseur, puis transfère.</p>
       <p><b>🐱 Animaux :</b> des chats rôdent en ville, des chiens errants en province (robes variées). Approche-toi et appuie sur E pour les caresser.</p>
       <p><b>🙏 Autels :</b> tes offrandes (guirlande de jasmin, riz et fruits, fanta rouge) décorent l’autel. Il faut le <b>nettoyer</b> pour déposer de nouvelles offrandes.</p>
-      <p><b>🎒 Inventaire :</b> poids max 70 kg, 30 objets par pile. Les <b>voitures et pick-ups</b> ont un coffre au double de capacité (bouton « Coffre » dans l’inventaire à côté du véhicule). <b>Double-clic</b> sur un objet pour l’utiliser. Ta santé est sauvegardée.</p>
+      <p><b>🎒 Inventaire :</b> poids max 30 kg, 30 objets par pile. Les <b>voitures et pick-ups</b> ont un coffre au double de capacité (bouton « Coffre » dans l’inventaire à côté du véhicule). <b>Double-clic</b> sur un objet pour l’utiliser. Ta santé est sauvegardée.</p>
       <p><b>🐬 Dauphins roses :</b> un secret de la mer, jamais marqué sur la carte. Chaque jour, <b>entre 10 h et midi</b>, une troupe de dauphins roses vient nager en <b>eau libre autour des îles</b> (Koh Talay, Koh Maprao, Koh Naka). Pars à leur recherche à la nage, en bateau ou en jet-ski, puis <b>reste immobile (ou très lent) à moins d’une quinzaine de cases</b> : un moteur lancé à fond les fait fuir. Au bout de quelques secondes, tu les observes sauter : récompense en baht et en santé, une seule fois.</p>
       <p><b>Santé :</b> si tu ne manges plus, la faim tombe à zéro puis ta santé baisse jusqu’à la mort. Mange (sac, resto, 7-Eleven) et soigne-toi (H).</p>
       <p><b>Clavier :</b> flèches ou ZQSD/WASD, <b>E</b> ou Entrée pour monter/sortir, <b>M</b> pour la carte.</p>
@@ -367,7 +367,7 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
 const tile=new Uint8Array(W*H),lane=new Uint8Array(W*H),colr=new Uint8Array(W*H),wch=new Uint8Array(W*H);
 const occ=new Int32Array(W*H),dist=new Int16Array(W*H),q=new Int32Array(W*H);
-const plots=[],labels=[],garages=[],buildings=[],lamps=[],strees=[],mobilier=[],toits=[];let policeDoor={x:W/2,y:H/2},hospDoor={x:W/2,y:H/2},fireDoor=null,agenceDoor=null;const REDZ=[];
+const NMK=[];const plots=[],labels=[],garages=[],buildings=[],lamps=[],strees=[],mobilier=[],toits=[];let policeDoor={x:W/2,y:H/2},hospDoor={x:W/2,y:H/2},fireDoor=null,agenceDoor=null;const REDZ=[];
 const inRed=(x,y)=>{for(const z of REDZ)if(x>=z[0]&&y>=z[1]&&x<z[2]&&y<z[3])return true;return false;};const medkits=[],floaters=[],vinv=[],bag={};
 
 function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -449,7 +449,7 @@ function shiftWorld(){
  for(const d of DOCKS)mv(d,'x','y');
  for(const I of ISLS.slice(1)){I.cx+=OX;I.cy+=OY;if(I.fireDoor)mv(I.fireDoor,'x','y');if(I.dock)mv(I.dock,'x','y');if(I.land)mv(I.land,'x','y');if(I.ferry){mv(I.ferry,'x','y');I.ferry.wx+=OX;I.ferry.wy+=OY;if(I.ferry.land)mv(I.ferry.land,'x','y');}}
  ISL.cx+=OX;ISL.cy+=OY;if(ISL.fireDoor)mv(ISL.fireDoor,'x','y');for(const k of['ferry','dock','fm','land']){const o=ISL[k];if(!o)continue;mv(o,'x','y');if(typeof o.wx==='number')o.wx+=OX;if(typeof o.wy==='number')o.wy+=OY;if(o.land)mv(o.land,'x','y');}
- for(const arr of[lamps,strees,mobilier,toits,medkits,vinv])for(const o of arr)mv(o,'x','y');
+ for(const arr of[lamps,strees,mobilier,toits,medkits,vinv,NMK])for(const o of arr)mv(o,'x','y');
  RIVD=null;RIVT=null;BRGC=null;
 }
 
@@ -514,7 +514,7 @@ function genCity(){
   if(kind==='free'){for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++)set(x0+xx,y0+yy,FREE);labels.push({x:x0+6,y:y0+0.5,text:'TERRAIN LIBRE',neon:'#e8b870'});plots.push({x:x0,y:y0,w:BW,h:BH,lab:labels[labels.length-1],id:plots.length});continue;}
   if(kind==='wat'){for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++)set(x0+xx,y0+yy,PATH);building(x0+3,y0+1,6,6,14,'WAT',9);set(x0+6,y0+7,SIDE);buildings[buildings.length-1].temple=1;labels.push({x:x0+6,y:y0+7.6,text:'WAT ARUN',neon:'#ffd54a',dim2:1});for(const[xx,yy]of[[1,1],[10,1],[1,6],[10,6]])set(x0+xx,y0+yy,TREE);continue;}
   if(kind==='palace'){for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++)set(x0+xx,y0+yy,GRASS);building(x0+1,y0+1,10,5,13,'PALAIS',5);set(x0+6,y0+6,SIDE);buildings[buildings.length-1].temple=2;labels.push({x:x0+6,y:y0+7.4,text:'GRAND PALAIS',neon:'#ffd54a',dim2:1});set(x0+1,y0+7,TREE);set(x0+10,y0+7,TREE);continue;}
-  if(kind==='market'){for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++)set(x0+xx,y0+yy,(xx===6||yy===4)?PATH:LOT);labels.push({x:x0+6,y:y0+4.5,text:MKT[bi+','+bj]||'MARCHÉ',neon:'#ff7a4f',dim2:1});for(let xx=1;xx<BW-1;xx+=2){if(r()<0.35)addCar('parked',x0+xx,y0+1,0);}continue;}
+  if(kind==='market'){for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++)set(x0+xx,y0+yy,(xx===6||yy===4)?PATH:LOT);labels.push({x:x0+6,y:y0+4.5,text:MKT[bi+','+bj]||'MARCHÉ',neon:'#ff7a4f',dim2:1});NMK.push({x:x0,y:y0,nom:MKT[bi+','+bj]||'MARCHÉ'});for(let xx=1;xx<BW-1;xx+=2){if(r()<0.35)addCar('parked',x0+xx,y0+1,0);}continue;}
   if(kind==='lumphini'){for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++){let t=GRASS;const e=((xx-6)/4.2)**2+((yy-3.6)/2.6)**2;if(e<1)t=WATER;else if(yy===7||xx===0)t=PATH;else if(r()<0.2)t=TREE;set(x0+xx,y0+yy,t);}labels.push({x:x0+6,y:y0+7.5,text:'LUMPHINI',neon:'#5dff7a',dim2:1});continue;}
   if(kind==='park'||kind==='bigpark'){
    for(let yy=0;yy<BH;yy++)for(let xx=0;xx<BW;xx++){let t=GRASS;if(yy===4||xx===6)t=PATH;else if(r()<0.17)t=TREE;set(x0+xx,y0+yy,t);}
@@ -1304,7 +1304,7 @@ function lightGreen(d){const ph=Math.floor(time/6)%2,am=(time%6)>5,hz=(d===1||d=
 function trafficDir(c){
  const L=lane[c.cy*W+c.cx],o=[];
  for(let d=0;d<4;d++){if(!(L&(1<<d))||d===(c.dir+2)%4)continue;const x=c.cx+DX[d],y=c.cy+DY[d];if(inB(x,y)&&isRoad(tile[y*W+x]))o.push(d);}
- if(!o.length)return-1;if(o.includes(c.dir)&&Math.random()<0.6)return c.dir;return rnd(o);
+ if(!o.length)return-1;if(o.includes(c.dir)&&Math.random()<((c.cx<OX||c.cx>=OX+W0)?0.95:0.6))return c.dir;return rnd(o);
 }
 function chaseDir(c){
  const[cx,cy]=[c.cx+0.5,c.cy+0.5],pdx=player.x-cx,pdy=player.y-cy;
@@ -3865,7 +3865,7 @@ function render(){
  for(const b of bullets){if(!inV(b.x,b.y,1))continue;put(Math.floor(b.x*TW),Math.floor(b.y*TH),Math.abs(b.vx)>Math.abs(b.vy)?'-':'|',C(255,230,90),KEEP,true);}
  if(HELI&&inV(HELI.x,HELI.y,3))stack2D('heli',HELI.x,HELI.y,HELI.h,C(235,238,245),'cop',{cop:true});
  // voitures
- drawPicks(inV);drawDolphins(inV);drawAnimaux(inV);offDraw(inV);
+ drawPicks(inV);drawDolphins(inV);drawAnimaux(inV);offDraw(inV);marcheDraw(inV);
  const fl=Math.floor(time*8)%2;
  for(const c of cars){let[x,y]=carPos(c);if(!inV(x,y,2))continue;
   if(c.kind==='traffic'||c.kind==='cop'){const s=lissePos(c,x,y);x=s[0];y=s[1];}
@@ -3873,7 +3873,7 @@ function render(){
    drawBike(x,y,dir8(Math.cos(c._h),Math.sin(c._h)),hexC(c.color),{id:c.id*3+1,shirt:hexC(['#e8574a','#3b7ddd','#e8c547','#47b36b','#9b59b6'][c.id%5]),hair:hexC('#1a1a1a'),skin:SKIN[c.id%SKIN.length],fem:c.id%3===0,state:'walk',moving:true},true);
    if(dk>0.05){addLight(x*TW+Math.cos(c._h)*TW*1.2,y*TH+Math.sin(c._h)*TH*1.2,4,0.85,0.85,0.7);}continue;}
   const mode=c.kind==='wreck'?'wreck':c.kind==='cop'?(stars>0?'copchase':'cop'):c.copLook?'cop':'npc',lit=c.kind==='traffic'||c.kind==='cop';
-  {const ta=(c.moving&&c._hh!=null)?c._hh:Math.atan2(DY[c.dir],DX[c.dir]);if(c._h==null)c._h=ta;c._h+=angD(ta,c._h)*0.14;stack2D(c.mini?'pick':c.fire?'fire':c.plane?'plane':c.ulm?'ulm':c.tuk?'tuk':c.pick?'pick':c.sport?'sport':'car',x,y,c._h,hexC(unpink(c.color,c.taxi)),mode,{fire:c.fire,alt:c.plane?1.6:0,taxi:c.taxi,cop:mode==='cop'||mode==='copchase',dmg:crantDegat(c)});}
+  {const ta=(c.moving&&c._hh!=null)?c._hh:Math.atan2(DY[c.dir],DX[c.dir]);if(c._h==null)c._h=ta;c._h+=angD(ta,c._h)*((c._sx<OX||c._sx>=OX+W0)?0.06:0.14);stack2D(c.mini?'pick':c.fire?'fire':c.plane?'plane':c.ulm?'ulm':c.tuk?'tuk':c.pick?'pick':c.sport?'sport':'car',x,y,c._h,hexC(unpink(c.color,c.taxi)),mode,{fire:c.fire,alt:c.plane?1.6:0,taxi:c.taxi,cop:mode==='cop'||mode==='copchase',dmg:crantDegat(c)});}
   if(dk>0.05&&lit){addLight(x*TW+DX[c.dir]*TW*1.4,y*TH+DY[c.dir]*TH*1.4,5,0.85,0.85,0.7);addLight(x*TW-DX[c.dir]*TW*0.8,y*TH-DY[c.dir]*TH*0.8,2,0.6,0.05,0.05);}
   if(mode==='copchase')addLight(x*TW,y*TH,6,fl?0.9:0.1,0.1,fl?0.1:0.9);
  }
@@ -4116,7 +4116,7 @@ function render(){
  // personnages HD (≈300 caractères chacun), dessinés par-dessus à leur position exacte
  {const PV=WF(player.x,player.y);PSX=(PV[0]*TW-ox)*cwc-camFX;PSY=(PV[1]*TH-oy)*chc-camFY+chc*(player.car||player.bike?0.4:-0.8);}
  fxWater(vw,vh,fs);
- {const L=PREC;PREC=null;L.sort((a,b)=>a.y-b.y);const HP=chc*3.5,VS=1.25;ctx.imageSmoothingEnabled=true;
+ {const L=PREC;PREC=null;L.sort((a,b)=>(a.guirS?a.sy:a.y)-(b.guirS?b.sy:b.y));const HP=chc*3.5,VS=1.25;ctx.imageSmoothingEnabled=true;
   for(const r of L){const V=WF(r.x,r.y),fx=(V[0]*TW-ox)*cwc-camFX,fy=(V[1]*TH-oy)*chc-camFY+chc-riseRows(r.x,r.y)*chc;
    if(r.veh){const S=stackTopHD(r.kind,r.body,r.mode,r.extra,r.heading,false,r.dmg),alt=r.alt||0,vs=(r.kind==='tuk'?0.92:VS)*(1+alt*0.07),lift=alt*chc*4.2,cy0=fy-chc,wP=S.g.w*cwc/SUBV*vs,hP=S.g.h*chc/SUBV*vs;if(fx<-wP||cy0-lift<-hP||fx>vw+wP||cy0>vh+hP)continue;
     if(alt>0.03){ // ombre de l'appareil, posee au sol : plus petite et plus pale quand on monte
@@ -4127,6 +4127,7 @@ function render(){
     if(r.extra&&r.extra.fire){ctx.globalAlpha=1;ctx.save();ctx.font=`700 ${Math.max(9,fs*0.6)}px 'IBM Plex Mono', monospace`;ctx.textAlign='center';ctx.textBaseline='top';const fl=Math.floor(time*6)%2,ty=cy0-S.g.ay*chc/SUBV*vs-fs*0.8;const tw=ctx.measureText('POMPIERS').width;ctx.fillStyle=fl?'#e8280e':'#ff9a1e';ctx.fillRect(fx-tw/2-4,ty-1,tw+8,fs*0.6+3);ctx.fillStyle='#fff';ctx.fillText('POMPIERS',fx,ty);ctx.restore();}
     if(r.extra&&r.extra.cop&&r.mode!=='player'){ctx.globalAlpha=1;ctx.save();ctx.font=`700 ${Math.max(9,fs*0.6)}px 'IBM Plex Mono', monospace`;ctx.textAlign='center';ctx.textBaseline='top';const fl=Math.floor(time*6)%2,ty=cy0-S.g.ay*chc/SUBV*vs-fs*0.8;const tw=ctx.measureText('POLICE').width;ctx.fillStyle=fl?'#d81e2a':'#1e3cd8';ctx.fillRect(fx-tw/2-4,ty-1,tw+8,fs*0.6+3);ctx.fillStyle='#fff';ctx.fillText('POLICE',fx,ty);ctx.restore();}ctx.globalAlpha=1;continue;}
    if(r.offS){offPaint(r,fx,fy);continue;}
+   if(r.guirS){guirPaint(r,fx,fy);continue;}
    if(r.aniS){const S=msImg('A|'+r.k+'|'+r.rb+'|'+r.fr,()=>aniHD(r.k,r.rb,r.fr)),hP=HP*(r.k==='cat'?0.3:0.38),wP=hP*S.cv.width/S.cv.height;
     ctx.save();ctx.fillStyle='rgba(0,0,0,0.25)';ctx.beginPath();ctx.ellipse(fx,fy-chc*0.1,wP*0.42,chc*0.2,0,0,6.283);ctx.fill();
     ctx.globalAlpha=1-curDk*0.35;ctx.translate(fx,fy);if(r.mir)ctx.scale(-1,1);ctx.drawImage(S.cv,-wP*(S.ax/S.g.w),-hP,wP,hP);ctx.restore();continue;}
@@ -4197,10 +4198,10 @@ function render(){
 // les voitures coupent les virages en diagonale, comme le joueur : position et cap lissés à l'affichage
 function lissePos(c,x,y){const n=time,dt=Math.min(0.1,Math.max(0,n-(c._lt==null?n:c._lt)));c._lt=n;
  if(c._sx==null||Math.hypot(c._sx-x,c._sy-y)>2.5){c._sx=x;c._sy=y;c._ph=[];return[x,y];}
- const px=c._sx,py=c._sy,k=1-Math.exp(-dt*6.5);c._sx+=(x-c._sx)*k;c._sy+=(y-c._sy)*k;
+ const px=c._sx,py=c._sy,prov=(x<OX||x>=OX+W0),k=1-Math.exp(-dt*(prov?2.6:6.5));c._sx+=(x-c._sx)*k;c._sy+=(y-c._sy)*k;
  // le cap se lit sur le deplacement des 0,5 dernieres secondes : un escalier de cases donne une vraie diagonale
- const H=c._ph||(c._ph=[]);H.push([n,c._sx,c._sy]);while(H.length>2&&n-H[0][0]>0.5)H.shift();
- const f=H[0],dd=Math.hypot(c._sx-f[1],c._sy-f[2]);if(dd>0.3)c._hh=Math.atan2(c._sy-f[2],c._sx-f[1]);
+ const H=c._ph||(c._ph=[]);H.push([n,c._sx,c._sy]);while(H.length>2&&n-H[0][0]>(prov?1.3:0.5))H.shift();
+ const f=H[0],dd=Math.hypot(c._sx-f[1],c._sy-f[2]);if(dd>(prov?0.6:0.3))c._hh=Math.atan2(c._sy-f[2],c._sx-f[1]);
  return[c._sx,c._sy];}
 // ---------------- GPS ----------------
 let gpsPin=null,route=[],routeT=0,routeFor='';
@@ -5893,7 +5894,7 @@ function liftGo(e){
  const nm=entName(e);
  startTaxiRide(c,gpsPin);
  if(!taxiRide)return;
- taxiRide.by=e;taxiRide.byName=nm;
+ taxiRide.by=e;taxiRide.byName=nm;taxiRide.origTaxi=!!c.taxi;c.taxi=true;   // pendant la course, sa voiture prend l'allure d'un taxi
  const i=peds.indexOf(e);if(i>=0){taxiRide.pedBack=e;peds.splice(i,1);}
  relTouch(e,4);
  closePanels();
@@ -6343,6 +6344,7 @@ function nearInteract(){
  if(taxiRide)return{t:'stoptaxi',label:'ARRÊTER'};
  if(player.ride)return{t:'leavebus',label:rideStopped(player.ride)?'DESCENDRE':'ATTENDS'};
  if(typeof nearScrap==='function'&&nearScrap()&&!inside)return{t:'scrap',label:'FERRAILLEUR'};
+ {const st=(typeof nearStall==='function')&&nearStall();if(st)return{t:'stall',s:st,label:'ÉTAL DU MARCHÉ'};}
  {const f=nearFerry();if(f)return{t:'ferry',f,label:'FERRY '+FERRY.fare+'฿ ('+f.load+'/'+FERRY.cap+')'};}
  if(player.car||player.bike){const px=Math.floor(player.x),py=Math.floor(player.y);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(inB(px+dx,py+dy)&&tile[(py+dy)*W+px+dx]===B_GAR)return{t:'bgarage',label:'GARAGE'};return null;}
  for(const n of npcs)if(d2(n.x,n.y,player.x,player.y)<1.6*1.6)return{t:'npc',n,label:'PARLER'};
@@ -6387,6 +6389,7 @@ function doInteract(it){
  else if(it.t==='bkitchen')useObj({c:pantry<2?'F':'?'});
  else if(it.t==='btv')useObj({c:'T'});
  else if(it.t==='bspirit')spiritMenu(0,it.key);
+ else if(it.t==='stall')stallMenu(it.s);
  else if(it.t==='baltar')spiritMenu(1,it.key);
  else if(it.t==='bmassage')massageMenu();
  else if(it.t==='bcommode')commodeMenu();
@@ -8233,6 +8236,7 @@ function renderVeh(){
   h+=_ligne('🚔',(v.kind==='moto'?'Scooter':v.pick?'Pick-up':v.tuk?'Tuk-tuk':'Voiture')+' · EN FOURRIÈRE',P.name+' · '+POUND_FEE+' ฿ pour récupérer',P.x,P.y,'#e5484d');}
  box.innerHTML=h||'<p style="color:#888">Aucun véhicule à toi pour l’instant. Gare-en un dans un garage ou un parking, il sera retrouvé ici.</p>';_lignesClic(box);}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='placeQ')renderPlaceList();});
+(function(){const i=document.getElementById('placeQ');if(!i)return;for(const k of['keydown','keyup','keypress'])i.addEventListener(k,e=>{e.stopPropagation();},true);})();
 // le telephone : quatre applis, la carte est l'ecran d'accueil
 const PHAPPS={map:'appMap',list:'appList',biens:'appBiens',veh:'appVeh',sms:'appSms',cont:'appCont'};
 function setMapTab(t){
@@ -8476,7 +8480,7 @@ const ITEMS={
 };
 for(const k in ITEMS){const it=ITEMS[k];if(it.heal&&k!=='trousse'&&k!=='medkit'){it.faim=it.heal;delete it.heal;}}
 // capacité de l'inventaire humain : poids total et taille d'une pile
-const BAGCAP=70,STACKMAX=30;var ADDFAIL=false;
+const BAGCAP=30,STACKMAX=30;var ADDFAIL=false;
 const itemW=id=>{if(String(id).slice(0,2)==='m:')return 0.3;const it=ITEMS[id];return it&&it.w!=null?it.w:0.5;};
 function bagWeight(b){b=b||bag;let s=0;for(const k in b)s+=(b[k]||0)*itemW(k);return s;}
 function bagSnap(){return Object.assign({},bag);}
@@ -8568,9 +8572,11 @@ function updateTaxiRide(dt){
 function endTaxiRide(arrived){
  const R=taxiRide,k=R.path[R.i],x=k%W,y=(k/W)|0,c=R.c;
  const by=R.byName,back=R.pedBack;
- placeCar(c,{x,y});cars.push(c);taxiRide=null;
+ placeCar(c,{x,y});if(R.by)c.taxi=!!R.origTaxi;cars.push(c);taxiRide=null;
+ // on descend en cours de route : le conducteur repart dans sa vie de PNJ (sa voiture roule comme le trafic)
+ const reprend=R.by&&!arrived&&back;if(reprend){c.kind='traffic';c.moving=false;c.t=0;c.wait=0;c.nx=c.cx;c.ny=c.cy;if(!(lane[c.cy*W+c.cx]))c.kind='parked';}
  const p=findCellAt(x+.5,y+.5,t=>t===SIDE,0.5,2.5)||{x,y};player.x=p.x+.5;player.y=p.y+.5;
- if(back){const q=findCellAt(p.x,p.y,t=>pedWalk(t),1,4)||p;back.cx=back.nx=q.x;back.cy=back.ny=q.y;back.t=0;back.moving=false;back.halt=2;peds.push(back);}
+ if(back&&!reprend){const q=findCellAt(p.x,p.y,t=>pedWalk(t),1,4)||p;back.cx=back.nx=q.x;back.cy=back.ny=q.y;back.t=0;back.moving=false;back.halt=2;peds.push(back);}
  toast(by?(arrived?by+' te dépose : « Voilà »':'Tu descends de la voiture de '+by):(arrived?'Arrivé ! Merci d\'avoir pris le taxi.':'Tu descends du taxi.'));
 }
 // ---------------- inventaire ----------------
@@ -8967,7 +8973,7 @@ const dSub=(a,b)=>(x,y)=>Math.max(a(x,y),-b(x,y));
 
 // --- rasteriseur : des formes signées vers une grille de caractères ---
 // W0 colonnes, H0 rangées ; cx0 = colonne de l'axe ; Q = cases par unité de modèle
-function rasterSDF(P,W0,H0,cx0,Q,nuit){
+function rasterSDF(P,W0,H0,cx0,Q,nuit,vif){
  P=P.slice().sort((a,b)=>a.pr-b.pr);
  const N=W0*H0,PAL=C(226,232,244);
  const map=(i,r)=>[(i-cx0)*PA/Q,(r+0.5)/Q];
@@ -8991,7 +8997,7 @@ function rasterSDF(P,W0,H0,cx0,Q,nuit){
    const ii=i+di,rr=r+dr,qq=(ii<0||rr<0||ii>=W0||rr>=H0)?-1:PI_[rr*W0+ii];
    if(qq<0){edge=2;break;}
    if(qq!==q&&P[qq].pr<part.pr)edge=1;}
-  const base=mixP(part.col,part.feuille?0.8:0.62);
+  const base=mixP(part.col,vif?0.97:part.feuille?0.8:0.62);
   let ch;
   if(edge){const ax=Math.abs(gx),ay=Math.abs(gy);
    ch=part.feuille?(((i+r)%3)?'%':'&'):ax>ay*1.7?'|':ay>ax*2.4?(gy<0?'-':'_'):(gx*gy>0?'/':'\\');
@@ -9000,15 +9006,15 @@ function rasterSDF(P,W0,H0,cx0,Q,nuit){
    const nx=gx*inv,ny=gy*inv,nl=Math.hypot(nx,ny,nz)||1;
    const I=Math.max(0,(nx*LX+ny*LY+nz*LZ)/nl/Math.hypot(LX,LY,LZ)),v=0.3+0.7*I;
    ch=part.feuille?(v>0.72?'*':v>0.45?'%':'&'):RAMP[Math.min(8,Math.floor(v*9))];
-   g.ch[k]=ch;g.fg[k]=sc(base,0.45+0.75*v);}
+   g.ch[k]=ch;g.fg[k]=sc(base,vif?0.6+0.7*v:0.45+0.75*v);}
   if(part.lum){g.fg[k]=part.col;g.em[k]=1;}
-  g.bg[k]=nuit?C(11,15,28):sc(part.col,0.26);}
+  g.bg[k]=vif?sc(part.col,0.5):nuit?C(11,15,28):sc(part.col,0.26);}
  return g;}
 
 // --- les modèles ---
 // hauteur en unités de modèle : un personnage fait 26, on cale les décors dessus
 const DECOR_H={commode:24,lampe:36,arbre:44,palmier:52,abribus:30,banc:16,poubelle:12,borne:14,autel:38,autelb:30,natte:30,
- porte:26,lit:30,lampeint:26,plante:26,douche:26,cuisine:22,tele:22,canape:30,table:30,clim:14,cuve:22,cage:20,antenne:30,parabole:16,tole:20,cailloux:11,noix:11,ponton:30};
+ porte:26,lit:30,lampeint:26,plante:26,douche:26,cuisine:22,tele:22,canape:30,table:30,clim:14,cuve:22,cage:20,antenne:30,parabole:16,tole:20,cailloux:11,noix:11,ponton:30,etal_truck:40,etal_grill:36,etal_cart:28,etal_jus:28,etal_fruit:28};
 const FURN_KINDS=new Set(['commode','autelb','lampeint','plante','douche','cuisine','tele']);
 function decorHD(kind,seed,nuit){
  const P=[],add=(pr,fn,col,R,o)=>P.push(Object.assign({pr,fn,col,R},o||{}));
@@ -9268,6 +9274,57 @@ function decorHD(kind,seed,nuit){
    add(2,dBox(0,5.5,4,3.6,0.8),C(255,226,150),1.4,{lum:!!nuit});
    add(2.2,dBox(0,3.4,2.6,1.0,0.3),lighten(C(255,226,150),-35),0.6);
    break;}
+  case 'etal_truck':{   // food truck : caisse, guichet éclairé, auvent rayé, cabine, roues
+   const BODY=[C(214,84,44),C(48,140,108),C(226,178,48),C(52,120,200),C(180,70,124)][seed%5],NOIR=C(30,30,36);
+   for(const wx of[-20,20])add(1,dEll(wx,36,4.8,4.4),NOIR,2.2);
+   add(1.2,dBox(-3,22,28,14,1.5),BODY,5.0);                             // caisse
+   add(1.3,dBox(27,26,8,10,1.5),lighten(BODY,-18),3.5);                  // cabine
+   add(3,dBox(29.5,22,4,4.2,0.8),C(138,204,255),1.6);                    // pare-brise
+   add(2.5,dBox(-6,20.5,17,6,0.8),C(46,34,28),2.6);                      // guichet
+   add(2.7,dBox(-6,20.5,15.4,4.6,0.6),C(255,214,120),2.0,{lum:true});    // l'intérieur éclairé
+   add(3,dBox(-6,27.4,17.5,1.0,0.3),METAL,0.8);                          // comptoir
+   for(let i=0;i<6;i++)add(3.2,dBox(-6+(i-2.5)*6.4,13.2,3.2,2.1,0.3),i%2?C(250,250,250):C(224,52,44),1.6);   // auvent
+   add(2.2,dBox(-16,7.6,5,1.4,0.4),METAL,0.8);                           // extracteur
+   add(2.4,dBox(2,5.2,15,3.0,0.7),C(255,226,96),1.4,{lum:true});          // enseigne
+   break;}
+  case 'etal_grill':{   // grill sous parasol
+   const BODY=[C(214,84,44),C(48,140,108),C(226,178,48),C(52,120,200),C(180,70,124)][seed%5];
+   add(1,dSeg(0,11,0,30,0.7,0.7),C(235,235,235),0.6);                    // mât
+   add(3,(x,y)=>Math.max(dEll(0,12,19,10)(x,y),y-12),BODY,5.0);          // parasol
+   for(const sx of[-12,-4,4,12])add(3.2,dSeg(sx,11.5,sx*0.4,3.5,0.5,0.15),lighten(BODY,40),0.4);
+   add(2,dBox(0,28.5,11.5,4.6,0.7),C(46,46,54),2.6);                     // le grill
+   add(2.4,dBox(0,25,10.4,1.0,0.3),C(255,120,40),0.8,{lum:true});       // braises
+   for(const sx of[-6,-2,2,6])add(2.6,dSeg(sx-2,23.5,sx+1.6,21,0.3,0.3),C(210,170,110),0.3);   // brochettes
+   for(const sx of[-9.4,9.4])add(1.5,dSeg(sx,32,sx,36,0.6,0.6),SOMBRE,0.5);
+   break;}
+  case 'etal_cart':{    // charrette de beignets
+   const BODY=[C(214,84,44),C(48,140,108),C(226,178,48),C(52,120,200),C(180,70,124)][seed%5];
+   for(const wx of[-12,12])add(1,dEll(wx,24.5,3.2,3.2),C(34,34,40),1.6);
+   add(1.5,dBox(0,18,17,4.4,0.7),C(138,92,52),2.6);                      // caisse en bois
+   add(2.2,dBox(0,13.6,18,1.0,0.3),C(206,168,104),0.9);                  // plateau
+   add(2.6,dEll(-9,12.2,2.6,2.0),C(240,196,74),1.2);add(2.6,dEll(-3,12.2,2.4,1.9),C(226,150,60),1.1);add(2.6,dEll(3,12.2,2.4,1.9),C(240,196,74),1.1);add(2.6,dEll(9,12.2,2.4,1.9),C(200,120,52),1.1);
+   for(const sx of[-16,16])add(2,dSeg(sx,5,sx,14,0.5,0.5),METAL,0.4);
+   for(let i=0;i<5;i++)add(3,dBox(-14.4+i*7.2,4.4,3.6,1.8,0.3),i%2?C(250,250,250):BODY,1.2);
+   break;}
+  case 'etal_jus':{     // stand de jus pressés
+   const BODY=[C(214,84,44),C(48,140,108),C(226,178,48),C(52,120,200),C(180,70,124)][seed%5];
+   add(1.5,dBox(0,21,12.4,7.6,0.8),BODY,3.4);
+   add(2.2,dBox(0,13.8,13.4,0.9,0.3),C(240,240,244),0.8);
+   add(2.6,dBox(0,25,9,1.2,0.3),lighten(BODY,-30),0.8);
+   add(2.7,dBox(-7,9.6,1.8,3.8,0.5),C(255,172,28),1.2,{lum:true});add(2.7,dBox(-2.4,9.6,1.8,3.8,0.5),C(120,210,80),1.2);
+   add(2.7,dBox(2.4,9.6,1.8,3.8,0.5),C(232,70,60),1.2);add(2.7,dBox(7,9.6,1.8,3.8,0.5),C(250,220,70),1.2);
+   for(const sx of[-12,12])add(2,dSeg(sx,3,sx,14,0.5,0.5),METAL,0.4);
+   for(let i=0;i<5;i++)add(3,dBox(-10+i*5,2.4,2.6,1.6,0.3),i%2?C(250,250,250):BODY,1.1);
+   break;}
+  case 'etal_fruit':{   // étal de fruits découpés
+   const BODY=[C(214,84,44),C(48,140,108),C(226,178,48),C(52,120,200),C(180,70,124)][seed%5];
+   add(1.5,dBox(0,22,15.4,5.2,0.7),C(138,92,52),2.8);
+   add(2.2,dBox(0,16.6,16.4,0.9,0.3),C(190,150,92),0.8);
+   const cl=[C(232,70,60),C(255,206,50),C(110,194,74),C(255,138,42),C(184,80,208)];
+   for(let i=0;i<5;i++)add(2.8,dEll(-12+i*6,14,2.9,2.4),cl[i],1.4);
+   for(const sx of[-15,15])add(2,dSeg(sx,4,sx,17,0.5,0.5),METAL,0.4);
+   add(3,dBox(0,3.6,17,1.6,0.4),BODY,1.1);
+   break;}
   case 'borne':{
    add(2,dSeg(0,13,0,3,0.75,0.65),C(190,80,60),0.7);
    add(3,dEll(0,2.6,1.1,1.0),C(214,96,70),1.0);
@@ -9279,8 +9336,8 @@ function decorHD(kind,seed,nuit){
   if(o){const f0=P.map(p=>p.fn);P.forEach((p,i)=>{const g=f0[i];
    if(o===1){p.fn=(x,y)=>g(-x,y);p.col=C(((p.col>>16)&255)*0.74,((p.col>>8)&255)*0.74,(p.col&255)*0.74);p.lum=false;}
    else{const s=o===2?1:-1;p.fn=(x,y)=>g(s*x*1.9,y)/1.9;}});}}
- const H0=Math.round(DECOR_H[kind]||30),W0=kind==='porte'?33:kind==='lit'||kind==='canape'||kind==='table'||kind==='natte'?50:kind==='autelb'?43:kind==='tele'?33:kind==='commode'?33:kind==='cuisine'?43:kind==='douche'?25:kind==='plante'?29:kind==='lampeint'?15:kind==='abribus'?31:kind==='autel'?25:kind==='arbre'?29:kind==='palmier'?33:kind==='lampe'?19:kind==='banc'?25:kind==='clim'?17:kind==='cage'?19:kind==='parabole'?15:kind==='tole'?21:kind==='cailloux'?17:kind==='ponton'?101:15;
- return rasterSDF(P,W0,H0,(W0-1)/2,1.0,nuit);}
+ const H0=Math.round(DECOR_H[kind]||30),W0=kind==='porte'?33:kind==='lit'||kind==='canape'||kind==='table'||kind==='natte'?50:kind==='autelb'?43:kind==='tele'?33:kind==='commode'?33:kind==='cuisine'?43:kind==='douche'?25:kind==='plante'?29:kind==='lampeint'?15:kind==='abribus'?31:kind==='autel'?25:kind==='arbre'?29:kind==='palmier'?33:kind==='lampe'?19:kind==='banc'?25:kind==='clim'?17:kind==='cage'?19:kind==='parabole'?15:kind==='tole'?21:kind==='cailloux'?17:kind==='ponton'?101:kind==='etal_truck'?71:kind==='etal_grill'?41:kind==='etal_cart'?41:kind==='etal_jus'?31:kind==='etal_fruit'?37:15;
+ return rasterSDF(P,W0,H0,(W0-1)/2,1.0,nuit,kind.startsWith('etal'));}
 // --- un seul dessin par objet, a tous les zooms ---
 // Il n'y a plus de version grossiere de repli : un arbre est le meme arbre de pres
 // comme de loin, simplement plus petit. Le plafond ci-dessous n'est qu'un garde-fou
@@ -12239,7 +12296,7 @@ var OFFER=OFFER||{};
 function offDraw(inV){
  if(!PREC)return;
  for(const k in OFFER){const o=OFFER[k];if(!o||!(o.j||o.r||o.f))continue;const[x,y]=k.split(',').map(Number);if(!inV(x,y,2))continue;
-  PREC.push({offS:1,x:x+0.5,y:y+0.9,j:o.j|0,r:o.r|0,f:o.f|0});}}
+  PREC.push({offS:1,x:x+0.5,y:y+1.02,j:o.j|0,r:o.r|0,f:o.f|0});}}
 function offPaint(r,fx,fy){
  const cw=cwc,ch=chc;ctx.save();
  if(r.j){const n=9,w=cw*4.6,x0=fx-w/2,yb=fy-ch*3.3;
@@ -12265,6 +12322,51 @@ function spiritMenu(alt,key){
   L.push([(O&&O.f?'✔ ':'')+'🥤 Fanta rouge + encens 40 ฿ (+30 ♥, hygiène +5)',poser('f',40,30,5,'Les esprits sont contents')]);
   if(any)L.push(['🧹 Nettoyer l’autel (retire les offrandes)',()=>{delete OFFER[key];hygiene=Math.max(0,hygiene-1);toast('Tu nettoies l’autel : il est prêt pour de nouvelles offrandes.',3000);save();}]);}
  menu(alt?'AUTEL DE PRIÈRE':'MAISON DES ESPRITS',alt?'Tu joins les mains devant le Bouddha doré. Les bâtons d’encens se consument.':'Tu t’agenouilles devant le petit autel. L’encens fume doucement.'+(any?'<br><span style="color:#ffd54a">Des offrandes ornent l’autel : nettoie-le pour en déposer d’autres.</span>':'')+'<br><span style="color:#9ab">Argent : '+money+' ฿</span>',L);}
+// =====================================================================
+//  MARCHÉS : la nuit, le parking se couvre d'étals, de food trucks et de charrettes
+// =====================================================================
+const STALL_K=['truck','grill','cart','jus','fruit','truck','grill','cart'];
+const STALL_PX=[[1,3],[3,3],[8,3],[10,3],[2,6],[4,6],[8,6],[10,6]];
+function marcheNuit(){const h=hour();return h>=17||h<4;}
+function stallList(){if(stallList.L)return stallList.L;const L=[];
+ for(const M of NMK)STALL_PX.forEach((o,i)=>{const kk=STALL_K[(i+Math.floor(hash(M.x,M.y)*5))%STALL_K.length];L.push({x:M.x+o[0],y:M.y+o[1],k:kk,nom:M.nom,i});});
+ return stallList.L=L;}
+function marcheDraw(inV){
+ if(!PREC||!marcheNuit())return;
+ for(const s of stallList()){if(!inV(s.x,s.y,3))continue;
+  if(decorOK(s.x,s.y))PREC.push({dec:'etal_'+s.k,seed:s.i,x:s.x+0.5,y:s.y+0.9});
+  addLight(s.x+0.5,s.y-0.4,5,1.0,0.78,0.4);}
+ // guirlandes lumineuses tendues autour du marché et au-dessus des allées
+ for(const M of NMK){if(!inV(M.x+6,M.y+4,10))continue;
+  const a=M.x-0.5,b=M.x+12.5,c=M.y-0.5,d=M.y+8.5,mx=M.x+6.5,my=M.y+4.5;
+  const seg=(x1,y1,x2,y2)=>PREC.push({guirS:1,x:x1,y:y1,x2,y2,sy:Math.max(y1,y2)+0.2});
+  seg(a,c,b,c);seg(b,c,b,d);seg(b,d,a,d);seg(a,d,a,c);seg(a,my,b,my);seg(mx,c,mx,d);
+  for(let i=0;i<=6;i++){addLight(a+i*(b-a)/6,c,4,1.0,0.8,0.45);addLight(a+i*(b-a)/6,d,4,1.0,0.8,0.45);}}}
+function guirPaint(r,fx,fy){
+ const V2=WF(r.x2,r.y2),x2=(V2[0]*TW-ox)*cwc-camFX,y2=(V2[1]*TH-oy)*chc-camFY+chc,H=chc*7.5;
+ const n=Math.max(2,Math.round(Math.hypot(r.x2-r.x,r.y2-r.y)*1.6)),t0=time*2.2;
+ ctx.save();ctx.lineWidth=1.2;ctx.strokeStyle='rgba(30,26,22,.75)';ctx.beginPath();
+ for(let i=0;i<=n;i++){const u=i/n,x=fx+(x2-fx)*u,y=fy+(y2-fy)*u-H+Math.sin(u*Math.PI)*chc*0.9;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+ const cl=['#ffd54a','#ff7ab8','#7fe3ff','#9dff7a','#ffa13a'];
+ for(let i=0;i<=n;i++){const u=i/n,x=fx+(x2-fx)*u,y=fy+(y2-fy)*u-H+Math.sin(u*Math.PI)*chc*0.9+chc*0.25,on=(i+Math.floor(t0))%4!==0;
+  const col=cl[(i+Math.floor(r.x*3))%5];
+  if(on){const g=ctx.createRadialGradient(x,y,0,x,y,cwc*2.4);g.addColorStop(0,col+'cc');g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.fillRect(x-cwc*2.4,y-cwc*2.4,cwc*4.8,cwc*4.8);}
+  ctx.fillStyle=on?col:'#55504a';ctx.beginPath();ctx.arc(x,y,Math.max(1.6,cwc*0.3),0,6.283);ctx.fill();}
+ // les mâts aux deux bouts
+ ctx.strokeStyle='#3b3631';ctx.lineWidth=Math.max(2,cwc*0.35);ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx,fy-H);ctx.stroke();
+ ctx.restore();}
+
+function nearStall(){
+ if(inside||player.car||player.bike||taxiRide||player.ride||!marcheNuit())return null;
+ for(const s of stallList())if(d2(s.x+.5,s.y+.5,player.x,player.y)<2.2*2.2)return s;
+ return null;}
+function stallMenu(s){
+ const T={truck:['FOOD TRUCK','Brochettes grillées et pad thaï à la minute.',[['Brochettes de porc 15 ฿ (+40 % faim)',15,()=>mange(16)],['Pad thaï 25 ฿ (+60 % faim)',25,()=>mange(24)]]],
+  grill:['GRILL DE RUE','Poulet grillé, saucisses isan et riz gluant.',[['Poulet grillé 20 ฿ (+50 % faim)',20,()=>mange(20)],['Saucisse isan 10 ฿ (+25 % faim)',10,()=>mange(10)]]],
+  cart:['CHARRETTE','Beignets, œufs de caille, bananes frites.',[['Bananes frites 8 ฿ (+20 % faim)',8,()=>mange(8)],['Sandwich 8 ฿ (dans le sac)',8,()=>addItem('sandwich')]]],
+  jus:['JUS FRAIS','Canne à sucre, noix de coco, jus d’orange pressé.',[['Jus pressé 6 ฿ (+10 % faim, +2 ♥)',6,()=>{mange(4);heal(2);}],['Bière Chang 35 ฿ (dans le sac)',35,()=>addItem('biere')]]],
+  fruit:['FRUITS DÉCOUPÉS','Mangue, ananas, pastèque en sachet.',[['Mangue 12 ฿ (+30 % faim)',12,()=>mange(12)],['Ananas 8 ฿ (+20 % faim)',8,()=>mange(8)]]]}[s.k];
+ menu(T[0]+' · '+s.nom,'<b style="color:#ffd54a">Sawasdee !</b> '+T[1]+'<br><span style="color:#9ab">En poche : <b>'+money+' ฿</b></span>',T[2].map(it=>[it[0],()=>buy(it[1],it[2],it[0].split(' ')[0])]));}
 // =====================================================================
 //  MULTIJOUEUR
 //  Tous ceux qui ont la page ouverte en meme temps se voient marcher
