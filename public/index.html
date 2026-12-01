@@ -12325,10 +12325,8 @@ function spiritMenu(alt,key){
 // =====================================================================
 //  MARCHÉS : la nuit, le parking se couvre d'étals, de food trucks et de charrettes
 // =====================================================================
-const STALL_K=['truck','grill','cart','jus','fruit','truck','grill','cart'];
-const STALL_PX=[[1,3],[3,3],[8,3],[10,3],[2,6],[4,6],[8,6],[10,6]];
 function marcheNuit(){const h=hour();return h>=17||h<4;}
-function stallList(){if(stallList.L)return stallList.L;const L=[];
+function stallList(){if(stallList.L)return stallList.L;const L=[],STALL_K=['truck','grill','cart','jus','fruit','truck','grill','cart'],STALL_PX=[[1,3],[3,3],[8,3],[10,3],[2,6],[4,6],[8,6],[10,6]];
  for(const M of NMK)STALL_PX.forEach((o,i)=>{const kk=STALL_K[(i+Math.floor(hash(M.x,M.y)*5))%STALL_K.length];L.push({x:M.x+o[0],y:M.y+o[1],k:kk,nom:M.nom,i});});
  return stallList.L=L;}
 function marcheDraw(inV){
