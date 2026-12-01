@@ -57,12 +57,12 @@ body.touch #hud{font-size:10px;padding:3px 6px}
 #phScreen{background:#0b0e14;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px #000,0 0 0 1px #3b4150}
 .phApp{display:none;padding:7px 7px 8px}
 .phApp.on{display:block}
-#appSms,#appCont{max-height:min(62dvh,470px);overflow:auto}
+#appSms,#appCont,#appBiens,#appVeh{max-height:min(62dvh,470px);overflow:auto}
 #mapInfo{font-size:11px;color:#9fb0c8;margin-top:5px;line-height:1.35}
-#phDock{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:7px 3px 0}
+#phDock{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:7px 3px 0}
 #phDock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;background:#1a1d27;border:1px solid #333a4a;border-radius:13px;padding:5px 2px 4px;line-height:1}
 #phDock button b{font-size:17px;font-weight:400}
-#phDock button small{font-size:9px;color:#8fa3bd;letter-spacing:.3px}
+#phDock button small{font-size:8px;color:#8fa3bd;letter-spacing:.3px}
 #phDock button.on{border-color:#4fe3ff;background:#102532}
 #phDock button.on small{color:#4fe3ff}
 #smsBadge{display:none;position:absolute;top:2px;right:7px;min-width:15px;height:15px;border-radius:8px;background:#ff3b5c;color:#fff;font-size:9px;font-style:normal;font-weight:700;line-height:15px;text-align:center;padding:0 3px}
@@ -204,7 +204,9 @@ body.touch #kbHint{display:none}
         <div id="mapView"><canvas id="map"></canvas><div id="mapCard"></div></div>
         <div id="mapInfo"></div>
        </div>
-       <div class="phApp" id="appList"><div class="phTitle">LIEUX AUTOUR DE TOI</div><div id="placeList"></div></div>
+       <div class="phApp" id="appList"><div class="phTitle">LIEUX AUTOUR DE TOI</div><input id="placeQ" type="search" placeholder="Rechercher un lieu…" autocomplete="off" style="width:100%;box-sizing:border-box;margin:0 0 6px;padding:6px 8px;background:#12141c;border:1px solid #333a4a;border-radius:8px;color:#e8eef8;font-size:12px"><div id="placeList"></div></div>
+       <div class="phApp" id="appBiens"><div class="phTitle">MES TERRAINS &amp; MAISONS</div><div id="biensBody"></div></div>
+       <div class="phApp" id="appVeh"><div class="phTitle">MES VÉHICULES</div><div id="vehBody"></div></div>
        <div class="phApp" id="appSms"><div id="smsBody"></div></div>
        <div class="phApp" id="appCont"><div id="contBody"></div></div>
       </div>
@@ -212,6 +214,8 @@ body.touch #kbHint{display:none}
        <button data-app="map" class="on"><b>🗺</b><small>Carte</small></button>
        <button data-app="list"><b>📍</b><small>Lieux</small></button>
        <button data-app="sms"><b>💬</b><small>SMS</small><i id="smsBadge"></i></button>
+       <button data-app="biens"><b>🏠</b><small>Biens</small></button>
+       <button data-app="veh"><b>🚗</b><small>Véhicules</small></button>
        <button data-app="cont"><b>👤</b><small>Contacts</small></button>
       </div>
       <div id="phHome"></div>
@@ -257,7 +261,7 @@ body.touch #kbHint{display:none}
       <p><b>📦 Coffres :</b> E près d’un coffre (maison) ou bouton « Coffre » de l’inventaire près d’une voiture : le panneau du coffre s’ouvre à gauche de ton inventaire. Choisis un objet d’un côté ou de l’autre, fixe la quantité au curseur, puis transfère.</p>
       <p><b>🐱 Animaux :</b> des chats rôdent en ville, des chiens errants en province (robes variées). Approche-toi et appuie sur E pour les caresser.</p>
       <p><b>🙏 Autels :</b> tes offrandes (guirlande de jasmin, riz et fruits, fanta rouge) décorent l’autel. Il faut le <b>nettoyer</b> pour déposer de nouvelles offrandes.</p>
-      <p><b>🎒 Inventaire :</b> poids max 24 kg, 30 objets par pile. Les <b>voitures et pick-ups</b> ont un coffre au double de capacité (bouton « Coffre » dans l’inventaire à côté du véhicule). <b>Double-clic</b> sur un objet pour l’utiliser. Ta santé est sauvegardée.</p>
+      <p><b>🎒 Inventaire :</b> poids max 70 kg, 30 objets par pile. Les <b>voitures et pick-ups</b> ont un coffre au double de capacité (bouton « Coffre » dans l’inventaire à côté du véhicule). <b>Double-clic</b> sur un objet pour l’utiliser. Ta santé est sauvegardée.</p>
       <p><b>🐬 Dauphins roses :</b> un secret de la mer, jamais marqué sur la carte. Chaque jour, <b>entre 10 h et midi</b>, une troupe de dauphins roses vient nager en <b>eau libre autour des îles</b> (Koh Talay, Koh Maprao, Koh Naka). Pars à leur recherche à la nage, en bateau ou en jet-ski, puis <b>reste immobile (ou très lent) à moins d’une quinzaine de cases</b> : un moteur lancé à fond les fait fuir. Au bout de quelques secondes, tu les observes sauter : récompense en baht et en santé, une seule fois.</p>
       <p><b>Santé :</b> si tu ne manges plus, la faim tombe à zéro puis ta santé baisse jusqu’à la mort. Mange (sac, resto, 7-Eleven) et soigne-toi (H).</p>
       <p><b>Clavier :</b> flèches ou ZQSD/WASD, <b>E</b> ou Entrée pour monter/sortir, <b>M</b> pour la carte.</p>
@@ -443,7 +447,7 @@ function shiftWorld(){
  for(const z of INDZ){z[0]+=OX;z[1]+=OY;z[2]+=OX;z[3]+=OY;}
  mv(policeDoor,'x','y');mv(hospDoor,'x','y');if(agenceDoor)mv(agenceDoor,'x','y');if(fireDoor)mv(fireDoor,'x','y');
  for(const d of DOCKS)mv(d,'x','y');
- for(const I of ISLS.slice(1)){I.cx+=OX;I.cy+=OY;if(I.fireDoor)mv(I.fireDoor,'x','y');if(I.dock)mv(I.dock,'x','y');if(I.land)mv(I.land,'x','y');}
+ for(const I of ISLS.slice(1)){I.cx+=OX;I.cy+=OY;if(I.fireDoor)mv(I.fireDoor,'x','y');if(I.dock)mv(I.dock,'x','y');if(I.land)mv(I.land,'x','y');if(I.ferry){mv(I.ferry,'x','y');I.ferry.wx+=OX;I.ferry.wy+=OY;if(I.ferry.land)mv(I.ferry.land,'x','y');}}
  ISL.cx+=OX;ISL.cy+=OY;if(ISL.fireDoor)mv(ISL.fireDoor,'x','y');for(const k of['ferry','dock','fm','land']){const o=ISL[k];if(!o)continue;mv(o,'x','y');if(typeof o.wx==='number')o.wx+=OX;if(typeof o.wy==='number')o.wy+=OY;if(o.land)mv(o.land,'x','y');}
  for(const arr of[lamps,strees,mobilier,toits,medkits,vinv])for(const o of arr)mv(o,'x','y');
  RIVD=null;RIVT=null;BRGC=null;
@@ -614,7 +618,7 @@ function genIsland(I,cx,cy,rx,ry,nom,prem,seed){
    if(e>0.8)tile[k]=SAND;else tile[k]=(e<0.55?hash(x*3,y*5)<0.5:hash(x*3,y*5)<0.3)?TREE:GRASS;}
   const path=(x,y)=>{if(inB(x,y)&&tile[y*W+x]!==WATER)tile[y*W+x]=PATH;};
   for(let x=cx-34;x<=cx+34;x++)for(let y=cy-1;y<=cy+1;y++)path(x,y);               // grand-rue
-  if(prem)for(let y=cy-ry-1;y<=cy-2;y++){path(cx-12,y);path(cx-11,y);}                   // route du terminal ferry
+  for(let y=cy-ry-1;y<=cy-2;y++){path(cx-12,y);path(cx-11,y);}                   // route du terminal ferry
   for(let y=cy-ry-1;y<=cy-2;y++){path(cx+8,y);path(cx+9,y);}                     // route du ponton des bateaux
   // commerces de la grand-rue : côté nord, porte sur le trottoir
   const bld=(dx,w,label)=>{const x0=cx+dx,h=6,y0=cy-8,pi=[4,5,6,7,8,9,10,11][(dx+40)%8];
@@ -630,14 +634,14 @@ function genIsland(I,cx,cy,rx,ry,nom,prem,seed){
    const lab={x:x0+w/2,y:y0+0.5,text:'TERRAIN',neon:'#ffd54a'};labels.push(lab);plots.push({x:x0,y:y0,w,h,lab,id:plots.length,fixed:price,tag,isle:1});};
   P('PLAGE',-32,-23,3,8,26000);P('PLAGE',23,32,3,8,26000);P('PORT',-19,-10,4,9,21000);P('JUNGLE',-6,3,5,10,12000);P('PANORAMA',9,18,4,9,24000);
   // deux petites jetées sur la rive nord : le terminal du ferry et le ponton des bateaux
-  const jetee=(px,larg,len)=>{let ys=cy-ry-3;while(ys<cy&&tile[ys*W+px]===WATER)ys++;           // première terre
+  const jetee=(px,larg,len)=>{let ys=cy-ry-3;if(tile[ys*W+px]!==WATER){let g=0;while(g++<70&&inB(px,ys)&&tile[ys*W+px]!==WATER)ys--;ys++;}else while(ys<cy&&tile[ys*W+px]===WATER)ys++;           // première terre (la côte nord, même si un lobe recouvre la colonne)
    const yTop=ys-len;for(let y=yTop;y<ys;y++)for(let x=px-1;x<=px;x++)if(inB(x,y)&&tile[y*W+x]===WATER)tile[y*W+x]=DOCK;
    for(let x=px-larg;x<=px+larg-1;x++)if(inB(x,yTop))tile[yTop*W+x]=DOCK;return{x:px,y:yTop,shore:ys};};
-  const jf=prem?jetee(cx-12,5,8):null,jb=jetee(cx+8,4,5);
-  if(prem)I.ferry={x:jf.x,y:jf.y,wx:jf.x+0.5,wy:jf.y-2.4,land:{x:jf.x,y:jf.y+2}};
+  const jf=jetee(cx-12,5,8),jb=jetee(cx+8,4,5);
+  I.ferry={x:jf.x,y:jf.y,wx:jf.x+0.5,wy:jf.y-2.4,land:{x:jf.x,y:jf.y+2}};
   I.dock={x:jb.x,y:jb.y};I.land={x:cx-14,y:cy-1};
   labels.push({x:cx,y:jb.y-14,text:nom,neon:'#ffe27a',dim2:1});
-  if(prem)labels.push({x:jf.x+0.5,y:jf.y+1.2,text:'FERRY',neon:'#7fd4ff'});labels.push({x:jb.x+0.5,y:jb.y+1.2,text:'PONTON',neon:'#ffd54a'});
+  labels.push({x:jf.x+0.5,y:jf.y+1.2,text:'FERRY',neon:'#7fd4ff'});labels.push({x:jb.x+0.5,y:jb.y+1.2,text:'PONTON',neon:'#ffd54a'});
   labels.push({x:cx+30,y:cy+ry+2,text:'PLAGE DU COUCHANT',neon:'#ffb27a',dim2:1});
 }
 
@@ -1133,6 +1137,7 @@ for(const z of REDZ){const spots=[];
   p.hair=rnd(['#111','#2b1a12','#7a2e1a','#c9a25a','#d0307a']);}}
 const WORKN=(()=>{let n=0;for(const p of peds)if(p.work)n++;return n;})();
 // ---- 3 fourrières : là où finit ta voiture après une arrestation ou un K.O. ----
+var PCONT={};   // joueurs avec qui on a échangé au moins un message : uid -> nom (sauvegardé)
 const POUNDS=[];const pound=[];
 for(const[nm,tx,ty]of[['SIAM',150,62],['THONBURI',34,110],['SATHORN',150,150]].map(([a,b,c])=>[a,Math.round(b*SCX),Math.round(c*SCY)])){let best=null,bd=1e9;
  for(let y=Math.max(1,ty-30);y<Math.min(CITYH,ty+30);y++)for(let x=Math.max(1,tx-30);x<Math.min(W-1,tx+30);x++){const k=y*W+x;if(tile[k]!==LOT)continue;let rd=0;for(let d=0;d<4;d++){const n2=(y+DY[d])*W+x+DX[d];if(isRoad(tile[n2])||tile[n2]===LOT)rd++;}if(rd<2)continue;const v=(x-tx)**2+(y-ty)**2;if(v<bd){bd=v;best={x,y};}}
@@ -1180,7 +1185,7 @@ const CHAP=[
   mot:'Un métier, un revenu. La ville devient vivable.'},
  {id:'toit',t:'Avoir un toit à soi',
   a:'L’AGENCE loue des appartements — 500 ฿ par mois, et tu dors enfin chez toi.',
-  ok:()=>LEASES.length>0||owned.size>0,prime:500,
+  ok:()=>LEASES.length>0||owned.size>0||plotHome(),prime:500,
   mot:'Une porte qui ferme, un lit, une douche. Le reste peut attendre.'},
  {id:'moitie',t:'Faire tomber la dette sous 25 000 ฿',
   a:'Le Boss attend. Tant que tu dois, il t’enverra chercher.',
@@ -1192,7 +1197,7 @@ const CHAP=[
   mot:'Quelqu’un, ici, décrocherait si tu appelais à trois heures du matin.'},
  {id:'proprio',t:'Acheter sa maison',
   a:'Les maisons marquées A VENDRE s’achètent au panneau, à l’intérieur.',
-  ok:()=>owned.size>0,prime:1000,
+  ok:()=>owned.size>0||plotHome(),prime:1000,
   mot:'Plus de loyer. Les murs sont à toi.'},
  {id:'quitte',t:'Solder la dette',
   a:'Rembourse les derniers bahts au Boss, et tu ne lui dois plus rien.',
@@ -1204,7 +1209,7 @@ const CHAP=[
   mot:'Tu ne rentres plus dans une maison vide.'},
  {id:'rangee',t:'Une vie rangée',
   a:'Plus de dette, ta maison, et une vie de famille installée.',
-  ok:()=>debt<=0&&owned.size>0&&!!famille.conj&&(famille.enfants.length>0||famille.sansEnfant),
+  ok:()=>debt<=0&&(owned.size>0||plotHome())&&!!famille.conj&&(famille.enfants.length>0||famille.sansEnfant),
   prime:0,fin:1,
   mot:'Krung Thep ne t’a pas mangé.'}];
 const chapEnCours=()=>CHAP[Math.min(prog.ch,CHAP.length-1)];
@@ -1840,7 +1845,7 @@ function updateHUD(){
  h+=objHud();h+=niranHud();
  
  if(taxiRide){const g=taxiRide.dest;h+=`<br><span style="color:#ffd000">${taxiRide.tuk?'TUK-TUK':'TAXI'} → ${Math.round(Math.max(0,taxiRide.path.length-1-taxiRide.i)*4)} m · détends-toi…</span>`;}
- if(player.ride&&player.ride.ferry)h+=`<br><span style="color:#7fd4ff">FERRY ${player.ride.at==='I'?'KOH TALAY':'VILLE'} · ${rideStopped(player.ride)?'À QUAI : tu peux descendre':'traversée en cours…'} · ${player.ride.load}/${FERRY.cap}</span>`;
+ if(player.ride&&player.ride.ferry)h+=`<br><span style="color:#7fd4ff">FERRY ${FER_NOM[player.ride.at]||'VILLE'} · ${rideStopped(player.ride)?'À QUAI : tu peux descendre':'traversée en cours…'} · ${player.ride.load}/${FERRY.cap}</span>`;
  else if(player.ride)h+=`<br><span style="color:#ffd27a">${player.ride.river?'BATEAU-TAXI':'BUS '+player.ride.L.n} · ${rideStopped(player.ride)?(player.ride.river?'PONTON '+player.ride.atPier.name+' : tu peux descendre':'ARRÊT : tu peux descendre'):'en route…'}</span>`;
  {const r=mafiaRel;h+=`<br><span style="color:${r<0?'#ff5a5a':r>0?'#7dff7d':'#ddd'}">MAFIA RELATION ${r>0?'+':''}${r}</span>${debt>0?` <span style="color:#ffb000">· dette ${debt.toLocaleString('fr-FR')} ฿</span>`:''}${kidnapT>0?'<br><span style="color:#ff3030">⚠ Les hommes du Boss te cherchent</span>':''}`;}
  if(tds.on)h+=`<br><span style="color:#ff6fa0">QUARTIER ROUGE · en service · ${tds.gain} ฿ ce soir${inRed(player.x,player.y)?'':' · reviens dans le quartier'}</span>`;
@@ -3927,7 +3932,7 @@ function render(){
   if(proj&&L.b&&L.b._P){lx=L.b._P[0](lx);ly=L.b._P[1](ly);}
   const seven=L.b&&L.b.label==='7-ELEVEN';
   const ferme=L.b&&L.b.label&&!estOuvert(L.b.label);
-  const s=' '+(seven?'7-ELEVEN':L.text)+' ',sx=Math.floor(lx-s.length/2),sy=Math.floor(ly)-1,c0=hexC(L.neon),pl=C(24,24,32);
+  const lot=L.b&&L.b.label==='HYPERMARCHE';const s=' '+(seven?'7-ELEVEN':lot?'LOTUS’S':L.text)+' ',sx=Math.floor(lx-s.length/2),sy=Math.floor(ly)-1,c0=hexC(L.neon),pl=C(24,24,32);
   // néon : le tube scintille, et le nom est écrit en plein pour se lire de loin
   const fk=night?(hash(L.x*11,L.y*7+Math.floor(time*7))<0.035?0.45:1):1;
   let c=night?C(clamp(((c0>>16&255))*fk*1.12,0,255),clamp((c0>>8&255)*fk*1.12,0,255),clamp((c0&255)*fk*1.12,0,255)):c0;
@@ -3938,6 +3943,10 @@ function render(){
    putS(sx-1,sy-1,'+'+'='.repeat(w-2)+'+',wh,or,true);
    putS(sx-1,sy,'|',wh,rd,true);putS(sx,sy,s,wh,rd,true);putS(sx+w-1,sy,'|',wh,rd,true);
    putS(sx-1,sy+1,'+'+'='.repeat(w-2)+'+',wh,gr,true);}
+  else if(lot){const cy_=ferme?C(60,60,40):C(255,214,31),bgc=ferme?C(20,60,66):C(10,150,168),bgd=ferme?C(14,44,50):C(6,110,126);
+   putS(sx-1,sy-1,'+'+'='.repeat(w-2)+'+',cy_,bgd,true);
+   putS(sx-1,sy,'|',cy_,bgd,true);putS(sx,sy,s,cy_,bgc,true);putS(sx+w-1,sy,'|',cy_,bgd,true);
+   putS(sx-1,sy+1,'+'+'='.repeat(w-2)+'+',cy_,bgd,true);}
   else{
    putS(sx-1,sy-1,'+'+'='.repeat(w-2)+'+',lighten(c,45),edge,true);
    putS(sx-1,sy,'|',lighten(c,45),edge,true);putS(sx,sy,s,C(14,14,20),c,true);putS(sx+w-1,sy,'|',lighten(c,45),edge,true);
@@ -4627,6 +4636,15 @@ function builtCount(t){let n=0;for(const k of freeTiles)if(tile[k]===t)n++;retur
 const PLOT_BASE={SUKHUMVIT:19000,SILOM:17500,SATHORN:16500,SIAM:18500,RATTANAKOSIN:13500,CHATUCHAK:9500,YAOWARAT:12000,THONBURI:7000,'BANG KRACHAO':5200,'BANG KHUN THIAN':5000};
 const plotOf=new Int16Array(W*H).fill(-1),ownedPlots=new Set();
 const roofSet=new Set(),roofG=new Map();let roofVer=0;
+// un terrain acheté et aménagé (lit, cuisine, douche, porte, murs, 6 tôles) vaut un « toit à soi »
+var _phC={t:-1,v:false};
+function plotHome(){const n=Date.now();if(n-_phC.t<1500)return _phC.v;_phC.t=n;let ok=false;
+ for(const id of ownedPlots){const p=plots[id];if(!p)continue;let bed=0,kit=0,sh=0,dr=0,wl=0,tl=0;
+  for(let y=p.y-1;y<=p.y+p.h;y++)for(let x=p.x-1;x<=p.x+p.w;x++){const k=y*W+x,t=tile[k];
+   if(t===B_BED)bed++;else if(t===B_KITCHEN)kit++;else if(t===B_SHOWER)sh++;else if(t===B_DOOR)dr++;else if(t===B_BRICK||t===B_WOOD)wl++;
+   if(roofSet.has(k))tl++;}
+  if(bed&&kit&&sh&&dr&&wl&&tl>=6){ok=true;break;}}
+ _phC.v=ok;return ok;}
 function roofCovered(x,y){if(!roofSet.size)return false;const k=Math.floor(y)*W+Math.floor(x);if(!roofSet.has(k))return false;const h=roofHidden();return !(h&&h.has(k));}
 for(const p of plots){
  const d=districtAt(p.x+p.w/2,p.y+p.h/2),base=PLOT_BASE[d]||9000;
@@ -5576,7 +5594,7 @@ function caracMenuTxt(p,key,i){const C=caracOf(p),P=aiPersona(p),a=C[key];return
 // =====================================================================
 let famille={conj:null,enfants:[],due:0,lastK:0};
 const FAM_SEUIL=70,FAM_BAGUE=2500,FAM_MOIS=150,FAM_ENFANT=100;
-const aMaison=()=>!!(owned.size||LEASES.length);
+const aMaison=()=>!!(owned.size||LEASES.length||plotHome());
 function famMembres(){
  const L=[];
  if(famille.conj)L.push(Object.assign({fam:'conj'},famille.conj));
@@ -5692,6 +5710,7 @@ function famCheck(){
   toast('Charges de la famille : −'+d+' ฿',3000);save();}}
 function chatExtra(e){
  if(e.fam)return famExtra(e);
+ if(e.dealer)return[['\ud83d\udecd Service',()=>dealerMenu(e)],['\ud83d\udc9e Interactions (amitié)',()=>socialMenu(e)],['\ud83d\udcac Discuter',()=>openChat(e,[])]];
  return e.def
   ?[...(niranOn()?[['\ud83d\udd0e Demander après Niran',()=>niranAsk(e)]]:[]),['\ud83d\udcbc Parler affaires',()=>talk(e,true)],['\ud83d\udc9e Interactions',()=>socialMenu(e)],['\ud83c\udf89 Proposer une sortie',()=>outingMenu(e)],['\ud83d\ude97 Me d\u00e9poser',()=>liftAsk(e)]]
   :[...(niranOn()?[['\ud83d\udd0e Demander après Niran',()=>niranAsk(e)]]:[]),['\ud83d\udc9e Interactions (amitié, romance)',()=>socialMenu(e)],['\ud83c\udf89 Proposer une sortie',()=>outingMenu(e)],['\ud83d\ude97 Me d\u00e9poser',()=>liftAsk(e)]]
@@ -5777,7 +5796,7 @@ const moodTxt=n=>{const m=npcMood(n);return entSex(n)==='f'?(MOODF[m]||m):m;};
 function npcRel(n){if(!n.rel)n.rel={f:0,r:0,met:0};return n.rel;}
 // les passants aussi gardent une relation, retrouvee par leur identifiant
 const PEDREL={};
-function pedRel(p){const k='p'+(p.id||0);const R=PEDREL[k]||(PEDREL[k]={f:0,r:0,met:0,nom:pedName(p),sx:pedSex(p)});if(p.work)R.w=1;R.nom=pedName(p);return R;}
+function pedRel(p){const k='p'+(p.id||0);const R=PEDREL[k]||(PEDREL[k]={f:0,r:0,met:0,nom:pedName(p),sx:pedSex(p)});if(p.work)R.w=1;if(p.dealer)R.d=1;R.nom=pedName(p);return R;}
 function relOf(e){return e&&e.def?npcRel(e):pedRel(e);}
 // jauge sociale : verte vers la droite quand c'est positif, rouge vers la gauche sinon
 function relBar(v,w){w=w||96;const half=Math.round(w/2),f=Math.round(Math.min(1,Math.abs(v)/100)*half);
@@ -6034,10 +6053,15 @@ function renderContacts(){
  L.forEach((e,i)=>{const R=relOf(e),nm=entName(e);
   h+='<div class="smsRow" data-i="'+i+'">'+portraitTag(e,32)
    +'<span class="sn"><b style="color:'+sexCol(entSex(e))+'">'+nm+'</b><span>'+relBar(R.f,64)+' '+levOf(FLEV,R.f)+'</span></span></div>';});
+ const PJ=typeof PCONT==='object'?Object.keys(PCONT):[];
+ if(PJ.length){h+='<div class="phTitle" style="margin-top:10px">JOUEURS</div>';
+  for(const u of PJ){const on=typeof NETP!=='undefined'&&NETP.some(q=>q.uid===u),nl=(typeof NETDM!=='undefined'&&NETDM[u]&&NETDM[u].nonLus)||0;
+   h+='<div class="smsRow" data-u="'+u+'"><span class="sn"><b style="color:#7fd8ff">'+escX(PCONT[u])+'</b><span>'+(on?'<i style="color:#7dff7d">en ligne</i>':'<i style="color:#888">hors ligne</i>')+(nl?' · '+nl+' non lu(s)':'')+'</span></span></div>';}}
  h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:9px">'
   +'<button id="cTaxi">\ud83d\ude95 Taxi</button><button id="cAgence">\ud83c\udfe2 Agence</button></div>';
  box.innerHTML=h;
- box.querySelectorAll('.smsRow').forEach(r=>r.onclick=()=>{const e=L[+r.dataset.i];
+ box.querySelectorAll('.smsRow[data-u]').forEach(r=>r.onclick=()=>{const u=r.dataset.u,q=NETP.find(p=>p.uid===u);if(q){closePanels();dmOuvre(q);}else toast('Ce joueur est hors ligne : les SMS arrivent quand vous êtes connectés en même temps.',3400);});
+ box.querySelectorAll('.smsRow[data-i]').forEach(r=>r.onclick=()=>{const e=L[+r.dataset.i];
   smsThread(e);smsOpen=smsKeyOf(e);setMapTab('sms');});
  $('cTaxi').onclick=()=>{closePanels();callTaxiPhone();};
  $('cAgence').onclick=()=>{if(!agenceDoor){toast('Introuvable');return;}gpsTo({x:Math.floor(agenceDoor.x),y:Math.floor(agenceDoor.y),name:'Agence immobili\u00e8re'});setMapTab('map');};}
@@ -6335,7 +6359,7 @@ function nearInteract(){
   if(t===B_KITCHEN)return{t:'bkitchen',label:'CUISINER'};
   if(t===B_TV)return{t:'btv',label:'REGARDER LA TÉLÉ'};
   if(t===B_SPIRIT)return{t:'bspirit',key:x+','+y,label:'FAIRE UNE OFFRANDE'};
-  if(t===B_ALTAR)return{t:'baltar',label:'PRIER'};
+  if(t===B_ALTAR)return{t:'baltar',key:x+','+y,label:'PRIER · OFFRANDES'};
   if(t===B_MASSAGE)return{t:'bmassage',label:'SE FAIRE MASSER'};
   if(t===B_COMMODE)return{t:'bcommode',label:'COFFRE'};
   if(t===B_GAR)return{t:'bgarage',label:'GARAGE'};
@@ -6362,7 +6386,7 @@ function doInteract(it){
  else if(it.t==='bkitchen')useObj({c:pantry<2?'F':'?'});
  else if(it.t==='btv')useObj({c:'T'});
  else if(it.t==='bspirit')spiritMenu(0,it.key);
- else if(it.t==='baltar')spiritMenu(1);
+ else if(it.t==='baltar')spiritMenu(1,it.key);
  else if(it.t==='bmassage')massageMenu();
  else if(it.t==='bcommode')commodeMenu();
  else if(it.t==='bgarage')garageMenu();
@@ -6872,7 +6896,7 @@ function isHome(b){return b&&b.house&&(owned.has(b.house.i)||leaseOf(b.house.i))
 const owned=new Set();
 // maisons à vendre
 const houses=[];
-buildings.forEach((b,i)=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4)return;if(hash((b.x-OX)*3,(b.y-OY)*7)<0.13&&houses.length<12){b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2/100)*100,i};houses.push(b);
+buildings.forEach((b,i)=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4)return;if(hash((b.x-OX)*3,(b.y-OY)*7)<0.13&&houses.length<12){b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2/100)*100,i:houses.length};houses.push(b);
  const L={x:b.x+b.w/2,y:b.y+Math.floor(b.h/2)+0.5,text:'A VENDRE',def:'A VENDRE',neon:'#7dff7d',b};labels.push(L);b.houseLabel=L;}});
 // le sud (vers la mer) : maisons à vendre ou à louer, un peu plus chères près de la plage
 buildings.forEach(b=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4||b.house||b.y<185+OY||houses.length>=28)return;
@@ -8026,13 +8050,13 @@ function drawGarageFronts(inV){
   if(night)addLight(d.x+0.5,d.y-0.2,7,1.3,1.05,0.6);
  }}
 // sauvegarde des nouveautés
-function extraSave(o){o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day};o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
+function extraSave(o){o.pc=PCONT;o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day};o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
 var PL_PEND=null;
-function extraLoad(s){if(!s)return;PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));const OLDW=s.W&&s.W!==W?s.W:0,MO=OLDW?migOff(OLDW):[0,0];if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x+MO[0];player.y=+s.pos.y+MO[1];}if(s.gang&&typeof s.gang==='object'){const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
+function extraLoad(s){if(!s)return;if(s.pc&&typeof s.pc==='object')for(const k in s.pc)if(typeof s.pc[k]==='string')PCONT[String(k).slice(0,40)]=s.pc[k].slice(0,20);PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));const OLDW=s.W&&s.W!==W?s.W:0,MO=OLDW?migOff(OLDW):[0,0];if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x+MO[0];player.y=+s.pos.y+MO[1];}if(s.gang&&typeof s.gang==='object'){const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
  if(typeof s.time==='number'&&s.time>0&&isFinite(s.time))time=s.time;
  vehLoad(s.veh,OLDW);
  PL_PEND.braqV=s.braqV;PL_PEND.butin=s.butin;
- (s.owned||[]).forEach(i=>{owned.add(i);const b=houses.find(h=>h.house.i===i);if(b){b.houseLabel.text='CHEZ MOI';b.houseLabel.neon='#ffd54a';}});for(const l of LEASES){const bl=houses.find(h=>h.house.i===l.i);if(bl&&bl.houseLabel){bl.houseLabel.text='CHEZ MOI';bl.houseLabel.neon='#7dff7d';}}}
+ (s.owned||[]).forEach(i=>{if(!(i>=0&&i<houses.length))return;owned.add(i);const b=houses.find(h=>h.house.i===i);if(b){b.houseLabel.text='CHEZ MOI';b.houseLabel.neon='#ffd54a';}});for(const l of LEASES){const bl=houses.find(h=>h.house.i===l.i);if(bl&&bl.houseLabel){bl.houseLabel.text='CHEZ MOI';bl.houseLabel.neon='#7dff7d';}}}
 try{extraLoad(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){window.__xl=String(e.stack).slice(0,300);}
 
 
@@ -8151,8 +8175,9 @@ function buildPOIs(){
  for(const L of labels){
   if(L.text==='FORÊT')P.push({cat:'res',ico:'T',name:'Forêt',desc:'Coupe les arbres pour récolter du bois.',x:L.x,y:L.y});}
  for(const pr of RIVER.piers)P.push({cat:'transport',ico:'⛴',name:'Ponton '+pr.name,desc:(pr.line?pr.line.name:'Bateau-taxi')+' : 15 ฿ le trajet, il s\'arrête à chaque ponton.',x:pr.x+.5,y:pr.y+.5,small:1});
- if(ISL.fm){const d='Ferry pour Koh Talay : 4 traversées par jour (7 h · 11 h · 15 h · 19 h), 50 passagers, '+FERRY.fare+' ฿. 2-roues seulement (pas de voiture).';
-  P.push({cat:'transport',ico:'⛴',name:'Ferry Koh Talay (ville)',desc:d,x:ISL.fm.land.x+.5,y:ISL.fm.land.y+.5});P.push({cat:'transport',ico:'⛴',name:'Ferry Koh Talay (île)',desc:d,x:ISL.ferry.land.x+.5,y:ISL.ferry.land.y+.5});}
+ if(ISL.fm){const d='Ferry : 4 rotations par jour (7 h · 11 h · 15 h · 19 h) — Koh Talay, Koh Maprao, Koh Naka, puis retour en ville. 50 passagers, '+FERRY.fare+' ฿. 2-roues seulement (pas de voiture).';
+  P.push({cat:'transport',ico:'⛴',name:'Ferry (quai de la ville)',desc:d,x:ISL.fm.land.x+.5,y:ISL.fm.land.y+.5});
+  for(const I of ISLS)if(I.ferry)P.push({cat:'transport',ico:'⛴',name:'Ferry '+I.nom,desc:d,x:I.ferry.land.x+.5,y:I.ferry.land.y+.5});}
  for(const F of POUNDS)P.push({cat:'service',ico:'F',name:F.name,desc:`Récupère ton véhicule après une arrestation ou un K.O. (${POUND_FEE} ฿).`,x:F.x+.5,y:F.y+.5});
  P.push({cat:'service',ico:'+',name:'Entrée de l\'hôpital (soins)',desc:'Passe devant la porte : soins complets gratuits.',x:hospDoor.x,y:hospDoor.y,small:1});
  return P;
@@ -8177,19 +8202,46 @@ function showCard(p){
  drawMap();
 }
 function renderPlaceList(){
- const box=$('placeList');const L=POIS.filter(p=>mapCats.has(p.cat)&&!p.small).sort((a,b)=>distM(a)-distM(b));
+ const box=$('placeList');const _q=(($('placeQ')||{}).value||'').trim().toLowerCase();const L=POIS.filter(p=>mapCats.has(p.cat)&&!p.small&&(!_q||(p.name+' '+p.desc).toLowerCase().includes(_q))).sort((a,b)=>distM(a)-distM(b));
  let h='';for(const p of L){const c=CATS[p.cat];h+=`<div class="prow" data-i="${POIS.indexOf(p)}"><span class="badge" style="background:${p.ico==="L'S"?'linear-gradient(90deg,#14d6e6 50%,#ffd21f 50%)':c.col}">${p.ico}</span><span class="pn"><b>${p.name}</b><br><small>${p.desc}</small></span><span class="pd">${distM(p)} m</span><button>GPS</button></div>`;}
  box.innerHTML=h||'<p style="color:#888">Aucun lieu (vérifie les filtres).</p>';
  box.querySelectorAll('.prow').forEach(r=>{const p=POIS[+r.dataset.i];r.querySelector('button').onclick=e=>{e.stopPropagation();gpsTo(p);};r.onclick=()=>{setMapTab('map');{const v=WF(p.x,p.y);MV.cx=v[0];MV.cy=v[1];}MV.z=Math.max(MV.z,7);showCard(p);};});
 }
+
+// ---------- onglets « Biens » et « Véhicules » du téléphone ----------
+function _ligne(ico,nom,sous,x,y,col){return `<div class="prow" data-x="${x}" data-y="${y}" data-n="${String(nom).replace(/"/g,'')}"><span class="badge" style="background:${col}">${ico}</span><span class="pn"><b>${nom}</b><br><small>${sous}</small></span><span class="pd">${Math.round(Math.hypot(x-player.x,y-player.y)*4)} m</span><button>GPS</button></div>`;}
+function _lignesClic(box){box.querySelectorAll('.prow').forEach(r=>{const p={x:+r.dataset.x,y:+r.dataset.y,name:r.dataset.n};
+ r.querySelector('button').onclick=e=>{e.stopPropagation();gpsTo(p);};
+ r.onclick=()=>{setMapTab('map');{const v=WF(p.x,p.y);MV.cx=v[0];MV.cy=v[1];}MV.z=Math.max(MV.z,7);};});}
+function renderBiens(){
+ const box=$('biensBody');let h='';
+ for(const b of houses){const own=owned.has(b.house.i),lo=!!leaseOf(b.house.i);if(!own&&!lo)continue;
+  const d=doorOf(b);h+=_ligne('🏠',(b.house.price<2500?'Maison en tôle':'Maison')+' · '+hDistrict(b),own?'Achetée':'En location',d.x,d.y,own?'#ffd54a':'#7dff7d');}
+ for(const id of ownedPlots){const p=plots[id];if(!p)continue;
+  h+=_ligne('🧱','Terrain · '+(p.dist||''),p.w+'×'+p.h+' cases',p.x+p.w/2,p.y+p.h/2,'#c7a56a');}
+ box.innerHTML=h||'<p style="color:#888">Tu ne possèdes encore ni terrain ni maison. L’AGENCE vend et loue des logements ; les terrains à bâtir portent un panneau À VENDRE.</p>';_lignesClic(box);}
+function renderVeh(){
+ const box=$('vehBody');let h='';
+ const nom=v=>v.moto?'Scooter':v.c&&v.c.tuk?'Tuk-tuk':v.c&&v.c.pick?'Pick-up':v.c&&v.c.sport?'Voiture de sport':v.b?'Vélo':'Voiture';
+ if(player.car&&!player.car.boat)h+=_ligne('🚗','Véhicule en cours','Tu es dedans',player.x,player.y,player.car.color||'#888');
+ else if(player.bike)h+=_ligne('🛵','Véhicule en cours','Tu es dessus',player.x,player.y,player.bike.color||'#888');
+ for(const v of mesVehicules()){let ou='dans la rue ('+districtAt(v.x,v.y)+')';
+  if(v.chez)ou='au garage de ta maison';else if(v.park&&v.c&&PARKS[v.c.parkN])ou=PARKS[v.c.parkN].name;
+  h+=_ligne(v.ep?'🔧':v.moto?'🛵':'🚗',nom(v)+(v.ep?' (épave)':''),ou+' · état '+Math.round(v.hp)+' %',v.x,v.y,v.col);}
+ for(const v of pound){const P=POUNDS[v.at];if(!P)continue;
+  h+=_ligne('🚔',(v.kind==='moto'?'Scooter':v.pick?'Pick-up':v.tuk?'Tuk-tuk':'Voiture')+' · EN FOURRIÈRE',P.name+' · '+POUND_FEE+' ฿ pour récupérer',P.x,P.y,'#e5484d');}
+ box.innerHTML=h||'<p style="color:#888">Aucun véhicule à toi pour l’instant. Gare-en un dans un garage ou un parking, il sera retrouvé ici.</p>';_lignesClic(box);}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='placeQ')renderPlaceList();});
 // le telephone : quatre applis, la carte est l'ecran d'accueil
-const PHAPPS={map:'appMap',list:'appList',sms:'appSms',cont:'appCont'};
+const PHAPPS={map:'appMap',list:'appList',biens:'appBiens',veh:'appVeh',sms:'appSms',cont:'appCont'};
 function setMapTab(t){
  if(!PHAPPS[t])t='map';
  mapTab=t;
  for(const k in PHAPPS)$(PHAPPS[k]).classList.toggle('on',k===t);
  document.querySelectorAll('#phDock button').forEach(b=>b.classList.toggle('on',b.dataset.app===t));
  if(t==='list')renderPlaceList();
+ else if(t==='biens')renderBiens();
+ else if(t==='veh')renderVeh();
  else if(t==='sms')renderSms();
  else if(t==='cont')renderContacts();
  else drawMap();
@@ -8244,7 +8296,9 @@ function drawMap(){
  // points d'intérêt
  const R=clamp(z*0.9,6,11);c.textAlign='center';c.textBaseline='middle';
  {c.save();c.textAlign='center';c.textBaseline='middle';const fz=Math.round(clamp(z*2.6,11,26));c.font=`800 ${fz}px 'IBM Plex Mono',monospace`;
-  for(const L of labels)if(L.district){const[sx,sy]=T(L.x,L.y);c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText(L.text,sx,sy);c.fillStyle='rgba(198,222,242,.92)';c.fillText(L.text,sx,sy);}c.restore();}
+  for(const L of labels)if(L.district){const[sx,sy]=T(L.x,L.y);c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText(L.text,sx,sy);c.fillStyle='rgba(198,222,242,.92)';c.fillText(L.text,sx,sy);}
+  for(const I of ISLS){if(!I.cx)continue;const[sx,sy]=T(I.cx,I.cy);c.font=`800 ${Math.round(fz*0.9)}px 'IBM Plex Mono',monospace`;c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(I.nom,sx,sy);c.fillStyle='#ffe27a';c.fillText(I.nom,sx,sy);}
+  c.restore();}
  for(const p of POIS){if(!mapCats.has(p.cat))continue;const[sx,sy]=T(p.x,p.y);if(!inside_(sx,sy))continue;
   if(p.mine){
    // chez soi : une maison dessinée au centre du bâtiment, dorée si on l'a achetée, verte si on la loue
@@ -8421,7 +8475,7 @@ const ITEMS={
 };
 for(const k in ITEMS){const it=ITEMS[k];if(it.heal&&k!=='trousse'&&k!=='medkit'){it.faim=it.heal;delete it.heal;}}
 // capacité de l'inventaire humain : poids total et taille d'une pile
-const BAGCAP=24,STACKMAX=30;var ADDFAIL=false;
+const BAGCAP=70,STACKMAX=30;var ADDFAIL=false;
 const itemW=id=>{if(String(id).slice(0,2)==='m:')return 0.3;const it=ITEMS[id];return it&&it.w!=null?it.w:0.5;};
 function bagWeight(b){b=b||bag;let s=0;for(const k in b)s+=(b[k]||0)*itemW(k);return s;}
 function bagSnap(){return Object.assign({},bag);}
@@ -8733,7 +8787,10 @@ function boatWater(x,y){const cx=Math.floor(x),cy=Math.floor(y);return inB(cx,cy
 function spawnBoats(){const cols=['#ffffff','#e84a5f','#2e86de','#f1c40f','#16a085','#ff7a2f'];
  for(let i=0;i<16;i++){for(let k=0;k<80;k++){const x=4+Math.random()*(W-8),y=CITYH+BEACH+6+Math.random()*(SEA-12);if(boatWater(x,y)&&boatWater(x+2,y)&&boatWater(x,y+2)){boats.push({x,y,heading:Math.random()*6.28,speed:0,jet:i%3===0,color:rnd(cols),ai:true,turn:0,ferry:i<3});break;}}}
  // à quai : pour le joueur
- DOCKS.forEach((d,i)=>{for(const[ox,jet]of[[-2,false],[3,true]]){const x=d.x+ox+0.5,y=d.y+1.6;if(boatWater(x,y))boats.push({x,y,heading:Math.PI/2,speed:0,jet,color:jet?'#ffd000':'#ffffff',ai:false,turn:0});}});}
+ DOCKS.forEach((d,i)=>{for(const[ox0,jet]of[[-2,false],[3,true]]){let ok=null;
+  for(let r=0;r<9&&!ok;r++)for(let dy=1.6;dy<=1.6+r&&!ok;dy+=1)for(const sg of[0,1,-1]){const x=d.x+ox0+sg*r+0.5,y=d.y+dy;
+   if(boatWater(x,y)&&boatWater(x+1,y)&&boatWater(x-1,y)&&!boats.some(b=>!b.ai&&Math.hypot(b.x-x,b.y-y)<2.2)){ok={x,y};break;}}
+  if(ok)boats.push({x:ok.x,y:ok.y,heading:Math.PI/2,speed:0,jet,color:jet?'#ffd000':'#ffffff',ai:false,turn:0});}});}
 spawnBoats();
 function updateBoats(dt){for(const b of boats){if(!b.ai)continue;
  const want=b.jet?7:b.ferry?3.2:4.2;b.speed+=(want-b.speed)*Math.min(1,dt);b.turn-=dt;
@@ -9847,7 +9904,7 @@ function vehSave(){
   L.push({t:'car',x:Math.floor(player.x),y:Math.floor(player.y),dir:0,hp:c.hp??100,col:c.color,
    taxi:!!c.taxi,tuk:!!c.tuk,sport:!!c.sport,pick:!!c.pick,tr:c.tr,cop:!!c.cop,ep:0,sous:1});}
  else if(player.bike)L.push({t:'bike',x:Math.floor(player.x),y:Math.floor(player.y),col:player.bike.color,moto:!!player.bike.moto,own:player.bike.owned?1:0,sous:1});
- return L.slice(0,24);}
+ return L.slice(0,60);}
 function vehLoad(L,old){
  if(!Array.isArray(L))return;
  for(const v of L){
@@ -9858,7 +9915,7 @@ function vehLoad(L,old){
   const c=addCar(v.ep?'wreck':'parked',v.x,v.y,v.dir|0,v.col);
   c.hp=v.hp??100;c.taxi=!!v.taxi;c.tuk=!!v.tuk;c.sport=!!v.sport;c.pick=!!v.pick;if(v.tr&&typeof v.tr==='object')c.tr=v.tr;c.copLook=!!v.cop;c.owned=v.own!==0;c.mine=1;
   if(v.chez!=null)c.chez=v.chez;
-  if(v.parkN!=null){c.parkN=v.parkN;c.depuis=v.depuis??dayNow();}}}
+  if(v.parkN!=null){const pn=parkAt(v.x,v.y);c.parkN=pn>=0?pn:v.parkN;c.depuis=v.depuis??dayNow();c.mine=1;}}}
 
 // ---------- 6. le dessin : tablier de garage et places peintes ----------
 function drawGaragesMaison(inV){
@@ -10691,6 +10748,12 @@ function gangFonder(nom,tag,col){
 function gangQuitter(){const n=GANG.me?GANG.me.nom:'';if(cloudOn())return gangApi('leave',{},()=>toast('Tu as quitté le gang « '+n+' ».',2600));GANG.me=null;GANG.gi={};gangSave();if(typeof netPousse==='function')netPousse(true);toast('Tu as quitté le gang « '+n+' ».',2600);}
 function gangEnvoi(m){if(!GANG.me)return;GANG.me=m;}
 
+function gangRenomme(){const me=GANG.me;if(!me)return;
+ const v=prompt('Nouveau nom du gang (3 à 16 lettres) :',me.nom);if(v==null)return;
+ const nom=gangNom(v,16);if(nom.length<3)return toast('Nom du gang : 3 lettres au moins.',2600);
+ if(NPCG.some(g=>g.nom.toLowerCase()===nom.toLowerCase()))return toast('Ce nom est déjà pris par un gang de la ville.',2800);
+ if(cloudOn())return gangApi('rename',{nom},()=>{toast('🏴 Ton gang s’appelle maintenant « '+nom+' ».',3000);});
+ me.nom=nom;try{gangSave();}catch(e){}toast('🏴 Ton gang s’appelle maintenant « '+nom+' ».',3000);}
 function gangMenu(){
  const C=gangClassement(),M=C.M,me=GANG.me;
  let h='';
@@ -10705,7 +10768,7 @@ function gangMenu(){
   const on=gangPlayers().filter(p=>p.gid===me.id);
   h='<div style="margin-bottom:6px"><b style="color:'+me.col+'">['+escX(me.tag)+'] '+escX(me.nom)+'</b> · en ligne : '+(cloudOn()?NETP.filter(p=>p.gid===me.id).map(p=>escX(p.nom)).concat([escX(PNAME)]):on.map(p=>escX(p.nom))).join(', ')+'</div>'+h
    +'<div style="margin-top:8px;font-size:11px;color:#8fa3bd">Gagne des territoires : un racketteur menace parfois un commerçant d’un quartier qui n’est pas à toi — mets-le K.O. (+'+RACKET_PTS+' points). Tes alliés en ligne cumulent leurs points avec les tiens. Chaque territoire rapporte chaque jour la somme de ses commerces (voir la liste ci-dessus). Pour recruter, touche un joueur dans la rue.</div>';
-  showTalk('🏴 Ton gang',h,[{label:'🚪 Quitter le gang',fn:()=>gangQuitter()},{label:'Fermer'}]);return;}
+  showTalk('🏴 Ton gang',h,[{label:'✏️ Renommer le gang',fn:()=>gangRenomme()},{label:'🚪 Quitter le gang',fn:()=>gangQuitter()},{label:'Fermer'}]);return;}
  h+='<div style="margin-top:10px;color:#cfd8ea">Fonde ton gang ('+GANG_COUT+' ฿) :</div>'
   +'<input id="gnNom" maxlength="16" placeholder="Nom du gang" autocomplete="off" style="margin-top:6px;width:100%;box-sizing:border-box;background:#090d1a;color:#fff;border:1px solid #2b3144;border-radius:8px;padding:8px 10px;font:14px monospace">'
   +'<div style="display:flex;gap:6px;margin-top:6px"><input id="gnTag" maxlength="4" placeholder="SIGLE" autocomplete="off" style="width:90px;background:#090d1a;color:#ffd54a;border:1px solid #2b3144;border-radius:8px;padding:8px;font:700 14px monospace;text-transform:uppercase">'
@@ -10808,8 +10871,8 @@ function dmDessine(){const L=document.getElementById('dmLog');if(!L||!dmOuvert)r
  L.innerHTML=T.msgs.slice(-30).map(m=>'<div style="align-self:'+(m.moi?'flex-end':'flex-start')+';max-width:85%;padding:5px 8px;border-radius:10px;background:'+(m.moi?'#2a2342':'#152033')+';color:'+(m.moi?'#ffd9f1':'#cfe6ff')+';font:13px/1.3 monospace;word-break:break-word">'+gpsLink(escX(m.txt))+'</div>').join('')||'<i style="color:#8fa3bd">Aucun message.</i>';
  L.scrollTop=L.scrollHeight;}
 function dmEnvoie(q){const i=document.getElementById('dmIn');if(!i)return;const v=i.value.trim().slice(0,150);if(!v)return;i.value='';
- dmFil(q.uid,q.nom).msgs.push({moi:1,txt:v});dmOut.push({to:q.uid,t:netStamp(),txt:v});netPousse(true);dmDessine();i.focus();}
-function dmRecoit(s,m){const T=dmFil(s.uid,s.nom);T.nom=s.nom;T.msgs.push({moi:0,txt:m.txt});if(T.msgs.length>60)T.msgs.shift();
+ dmFil(q.uid,q.nom).msgs.push({moi:1,txt:v});PCONT[q.uid]=q.nom;try{saveGame();}catch(e){}dmOut.push({to:q.uid,t:netStamp(),txt:v});netPousse(true);dmDessine();i.focus();}
+function dmRecoit(s,m){const T=dmFil(s.uid,s.nom);T.nom=s.nom;PCONT[s.uid]=s.nom;T.msgs.push({moi:0,txt:m.txt});if(T.msgs.length>60)T.msgs.shift();
  if(dmOuvert===s.uid&&document.getElementById('dmLog'))dmDessine();
  else{T.nonLus++;toast('💬 '+s.nom+' : '+gpsPlain(m.txt).slice(0,60),4200);try{sfx&&sfx('coin');}catch(e){}}}
 function dmListe(){const ks=Object.keys(NETDM).filter(k=>NETDM[k].msgs.length);
@@ -10855,7 +10918,8 @@ const COMM_D=[
  ['bijouterie','marché de nuit','stand de street food','pharmacie','salon de massage']];   // Yaowarat
 const COMM_K=[0.6,0.9,1.3,1.6,1.5,1.4,0.9,0.35,0.3,1.2];
 function commerces(i){return COMM_D[i].map(n=>[n.charAt(0).toUpperCase()+n.slice(1),Math.round(COMM_BASE[n]*COMM_K[i])]);}
-function districtIncome(i){return commerces(i).reduce((a,c)=>a+c[1],0);}
+// tribut quotidien d'un territoire : 500 ฿ minimum (quartiers pauvres) jusqu'à 6000 ฿ (quartiers riches)
+function districtIncome(i){const k=COMM_K[i];return Math.round((500+Math.max(0,Math.min(1,(k-0.3)/1.3))*5500)/50)*50;}
 function commerceAt(i){const L=commerces(i);return L[Math.floor(Math.random()*L.length)];}
 
 // ---------------- monde partagé sur le serveur (comptes) ----------------
@@ -10992,27 +11056,51 @@ function propSync(){
   .catch(()=>{PROP_BUSY=false;});}
 setInterval(()=>{try{propLabels();propSync();}catch(e){}},4000);
 // =====================================================================
-//  FERRY KOH TALAY : 4 traversées par jour (7 h · 11 h · 15 h · 19 h), 50 passagers, 2-roues seulement
+//  FERRY : 4 rotations par jour (7 h · 11 h · 15 h · 19 h) : Koh Talay, Koh Maprao, Koh Naka, puis retour en ville. 50 passagers, 2-roues seulement
 // =====================================================================
 var FERRY={cap:50,fare:40,deps:[7,11,15,19],list:[],stow:null};
 const gDay=()=>Math.floor((15+time/DAYLEN*24)/24);
 FERRY.list=FERRY.deps.map((h,i)=>({ferry:1,id:'f'+i,hour:h,st:'idle',day:-1,x:0,y:0,h:1,load:0,t:0,s:0,at:'M',cut:0}));
 const FER_DOCKED=new Set(['board','dockI','dockM']);
-function ferryPorts(){return{M:ISL.fm,I:ISL.ferry};}
-function ferrySetAt(f,at){const P=ferryPorts()[at];f.x=P.wx;f.y=P.wy;f.at=at;}
+function ferryPorts(){return{M:ISL.fm,I:ISL.ferry,I2:ISL2.ferry,I3:ISL3.ferry};}
+const FER_AT=['M','I','I2','I3'],FER_NOM={M:'la ville',I:'KOH TALAY',I2:'KOH MAPRAO',I3:'KOH NAKA'};
+function ferrySetAt(f,at){const P=ferryPorts()[at];f.x=P.wx;f.y=P.wy;f.at=at;f.k=FER_AT.indexOf(at);}
+// itinéraire en mer : plus court chemin sur les cases d'eau (grille de 3 cases), puis lissé
+const FER_PATHS={};
+function ferryPathMer(A,B){
+ const key=A.wx+','+A.wy+'>'+B.wx+','+B.wy;if(FER_PATHS[key])return FER_PATHS[key];
+ const S=3,gw=Math.ceil(W/S),gh=Math.ceil(H/S),y0=Math.max(0,Math.floor((CITYH0-4)/S));
+ const wat=(x,y)=>inB(x,y)&&tile[y*W+x]===WATER;
+ const near=(x,y)=>Math.hypot(x-A.wx,y-A.wy)<9||Math.hypot(x-B.wx,y-B.wy)<9;
+ const free=(gx,gy)=>{const x=gx*S+1,y=gy*S+1;if(near(x,y))return true;return wat(x,y)&&wat(x-2,y)&&wat(x+2,y)&&wat(x,y-2)&&wat(x,y+2);};
+ const sx=Math.floor(A.wx/S),sy=Math.floor(A.wy/S),ex=Math.floor(B.wx/S),ey=Math.floor(B.wy/S);
+ const prev=new Int32Array(gw*gh).fill(-2),q=[sy*gw+sx];prev[sy*gw+sx]=-1;let h=0,found=false;
+ while(h<q.length){const c=q[h++];const cx=c%gw,cy=(c/gw)|0;if(cx===ex&&cy===ey){found=true;break;}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<y0||nx>=gw||ny>=gh)continue;const n=ny*gw+nx;if(prev[n]!==-2)continue;if(!free(nx,ny))continue;prev[n]=c;q.push(n);}}
+ let pts=[];
+ if(found){for(let c=ey*gw+ex;c>=0;c=prev[c])pts.push([(c%gw)*S+1.5,((c/gw)|0)*S+1.5]);pts.reverse();
+  pts[0]=[A.wx,A.wy];pts[pts.length-1]=[B.wx,B.wy];
+  // lissage : on saute les points tant que la ligne droite reste en mer
+  const clair=(p,r)=>{const n=Math.ceil(Math.hypot(r[0]-p[0],r[1]-p[1]));for(let i=0;i<=n;i++){const x=p[0]+(r[0]-p[0])*i/n,y=p[1]+(r[1]-p[1])*i/n;if(!near(x,y)&&!(wat(Math.floor(x),Math.floor(y))&&wat(Math.floor(x)-2,Math.floor(y))&&wat(Math.floor(x)+2,Math.floor(y))))return false;}return true;};
+  const o=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!clair(pts[i],pts[j]))j--;o.push(pts[j]);i=j;}pts=o;}
+ else pts=[[A.wx,A.wy],[B.wx,B.wy]];
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ return FER_PATHS[key]={pts,cum,L:cum[cum.length-1]};}
+function ferryLeg(f,to){const A=ferryPorts()[FER_AT[f.k]],B=ferryPorts()[FER_AT[to]];f.leg=ferryPathMer(A,B);f.to=to;f.s=0;f.st='sail';}
 function ferryTick(dt){
- if(!ISL.fm||!ISL.ferry)return;if(!FERRY_INIT){FERRY_INIT=true;ferryBikes();}const hr=hour(),dk=gDay();
+ if(!ISL.fm||!ISL.ferry||!ISL2.ferry||!ISL3.ferry)return;if(!FERRY_INIT){FERRY_INIT=true;ferryBikes();}const hr=hour(),dk=gDay();
  for(const f of FERRY.list){
   if(f.st==='idle'){if(f.day!==dk&&hr>=f.hour-1.5&&hr<f.hour+3){f.day=dk;f.st='board';f.load=Math.floor(8+Math.random()*14);f.h=1;ferrySetAt(f,'M');}continue;}
-  if(f.st==='board'){if(f.load<46&&Math.random()<dt*0.9)f.load++;if(hr>=f.hour||(hr<f.hour-2&&hr>2)){f.st='out';f.s=0;f.h=1;toast('⛴ Le ferry pour KOH TALAY quitte le quai.',2200);}continue;}
-  if(f.st==='out'||f.st==='back'){
-   const A=f.st==='out'?ISL.fm:ISL.ferry,B=f.st==='out'?ISL.ferry:ISL.fm,L=Math.hypot(B.wx-A.wx,B.wy-A.wy);
-   const v=Math.max(0.9,Math.min(6,Math.min(f.s,L-f.s)*1.3+0.9));f.s+=v*dt;
-   const u=Math.min(1,f.s/L);f.x=A.wx+(B.wx-A.wx)*u;f.y=A.wy+(B.wy-A.wy)*u;f.h=B.wy>A.wy?1:-1;
-   if(u>=1){f.st=f.st==='out'?'dockI':'dockM';f.t=f.st==='dockI'?32:26;f.at=f.st==='dockI'?'I':'M';ferrySetAt(f,f.at);f.load=Math.floor(4+Math.random()*14);
-    if(player.ride===f)toast('⛴ '+(f.at==='I'?'KOH TALAY':'la ville')+' : tu peux descendre.',2600);}
+  if(f.st==='board'){if(f.load<46&&Math.random()<dt*0.9)f.load++;if(hr>=f.hour||(hr<f.hour-2&&hr>2)){ferryLeg(f,1);f.h=1;toast('⛴ Le ferry quitte la ville : KOH TALAY, KOH MAPRAO, KOH NAKA, puis retour.',2800);}continue;}
+  if(f.st==='sail'){
+   const L=f.leg.L,v=Math.max(0.9,Math.min(7,Math.min(f.s,L-f.s)*1.3+0.9));f.s+=v*dt;
+   const u=Math.min(L,f.s);let i=1;while(i<f.leg.pts.length-1&&f.leg.cum[i]<u)i++;
+   const p0=f.leg.pts[i-1],p1=f.leg.pts[i],sl=f.leg.cum[i]-f.leg.cum[i-1]||1,t=Math.max(0,Math.min(1,(u-f.leg.cum[i-1])/sl));
+   f.x=p0[0]+(p1[0]-p0[0])*t;f.y=p0[1]+(p1[1]-p0[1])*t;if(Math.abs(p1[1]-p0[1])>0.3)f.h=p1[1]>p0[1]?1:-1;
+   if(f.s>=L){const at=FER_AT[f.to];ferrySetAt(f,at);f.load=Math.floor(4+Math.random()*14);f.st=f.to===0?'dockM':'dockI';f.t=f.to===0?26:20;
+    if(player.ride===f)toast('⛴ '+FER_NOM[at]+' : tu peux descendre.',2600);}
    continue;}
-  if(f.st==='dockI'){f.t-=dt;if(f.load<46&&Math.random()<dt*0.8)f.load++;if(f.t<=0){f.st='back';f.s=0;}continue;}
+  if(f.st==='dockI'){f.t-=dt;if(f.load<46&&Math.random()<dt*0.8)f.load++;if(f.t<=0)ferryLeg(f,f.k>=3?0:f.k+1);continue;}
   if(f.st==='dockM'){f.t-=dt;if(f.t<=0){if(player.ride===f){f.st='board';f.t=0;f.day=dk;}else{f.st='idle';}}continue;}}}
 function nearFerry(){
  if(!FERRY||!ISL.fm||(player.car&&player.car.boat))return null;
@@ -11028,7 +11116,7 @@ function boardFerry(f){
 function leaveFerry(){const f=player.ride;if(!FER_DOCKED.has(f.st)){toast('Attends l’arrivée à quai.',1800);return;}
  const P=ferryPorts()[f.at].land;player.ride=null;player.x=P.x+.5;player.y=P.y+.5;
  if(FERRY.stow){player.bike=FERRY.stow;FERRY.stow=null;toast('Tu récupères ton 2-roues.',1800);}
- toast(f.at==='I'?'Bienvenue à KOH TALAY !':'Retour en ville.',2000);}
+ toast(f.at==='M'?'Retour en ville.':'Bienvenue à '+FER_NOM[f.at]+' !',2000);}
 function ferryNext(){const hr=hour();for(const h of FERRY.deps)if(h>hr+0.01)return h;return FERRY.deps[0];}
 function drawFerry(f){
  const cx=Math.floor(f.x*TW),cy=Math.floor(f.y*TH),Lr=30,half=6,hull=C(24,78,150),deck=C(238,238,242),cab=C(252,252,252),win=C(70,150,220);
@@ -11990,8 +12078,10 @@ function dealerMenu(p){
  const acheter=id=>()=>{if(money<px(id)){toast('Pas assez d’argent ('+px(id)+' ฿)');return;}const sn=bagSnap();ADDFAIL=false;addItem(id,1);if(ADDFAIL){bagRestore(sn);return;}money-=px(id);save();toast(ITEMS[id].n+' (−'+px(id)+' ฿)');p.halt=3;setTimeout(()=>dealerMenu(p),60);};
  showTalk('🕶 '+nm,(amiOK?relBar(R.f)+'<br>':'')+nm+' jette un œil autour de lui : « Ici on ne parle pas fort. Qu’est-ce qu’il te faut ? »'
   +(gros?'<br><span style="color:#7dff7d">Prix de gros : tu es de la maison.</span>':'')+'<br><span style="color:#9ab">En poche : <b>'+money+' ฿</b> · poids '+Math.round(bagWeight())+'/'+BAGCAP+' kg</span>',[
-  {label:'❄ Cocaïne — '+px('cocaine')+' ฿',fn:acheter('cocaine')},
-  {label:'💊 Xtazy — '+px('xtazy')+' ฿',fn:acheter('xtazy')},
+  {label:'🛍 Service — cocaïne ou xtazy',fn:()=>showTalk('🕶 '+nm,'Marchand ambulant : « Prends ce qu’il te faut. » La marchandise va dans ton sac.<br><span style="color:#9ab">En poche : <b>'+money+' ฿</b> · poids '+Math.round(bagWeight())+'/'+BAGCAP+' kg</span>',[
+   {label:'❄ Cocaïne — '+px('cocaine')+' ฿',keep:true,fn:acheter('cocaine')},
+   {label:'💊 Xtazy — '+px('xtazy')+' ฿',keep:true,fn:acheter('xtazy')},
+   {label:'← Retour',fn:()=>dealerMenu(p)}])},
   ...(amiOK&&!deal.ok?[{label:'🤝 Bosser avec lui (devenir revendeur)',fn:()=>{deal.ok=true;relTouch(p,3);toast(nm+' : « Ok, t’es des nôtres. Active le MODE DEAL (sac) avec de la marchandise sur toi : les clients viendront. Pas de contrat, pas de patron. »',6000);sfx('coin');save();}}]:[]),
   ...(!amiOK?[{label:'🙂 (Sois son ami pour travailler avec lui)',fn:()=>{toast('Discute avec lui : à 30 % d’amitié, il te prendra au sérieux.',3000);}}]:[]),
   {label:'💬 Discuter',fn:()=>openChat(p,chatExtra(p))},
@@ -12168,7 +12258,7 @@ function spiritMenu(alt,key){
  const j=typeof gDay==='function'?gDay():0,fait=spiritDay===j,O=key?(OFFER[key]=OFFER[key]||{}):null,any=O&&(O.j||O.r||O.f);
  const poser=(c,prix,soin,hy,msg)=>()=>{if(O&&O[c]){toast('Cette offrande est déjà sur l’autel : nettoie-le d’abord.',3000);return;}buy(prix,()=>{heal(soin);if(hy)hygiene=Math.min(100,hygiene+hy);if(O)O[c]=1;},msg);if($('invPanel').classList.contains('open'))renderInv();};
  const L=[[fait?'🙏 Prier (déjà fait aujourd’hui)':'🙏 Prier un moment (gratuit, 1×/jour : +6 ♥)',()=>{if(spiritDay===j){toast('Les esprits t’ont déjà entendu aujourd’hui.');return;}spiritDay=j;heal(6);time+=DAYLEN/24*0.2;floaters.push({x:player.x,y:player.y,text:'🙏 +6 ♥',col:C(255,220,140),t:0});toast('Tu pries en silence. Le calme revient.');save();}]];
- if(!alt){
+ if(key){
   L.push([(O&&O.j?'✔ ':'')+'🌼 Guirlande de jasmin 10 ฿ (+10 ♥)',poser('j',10,10,0,'Guirlande accrochée')]);
   L.push([(O&&O.r?'✔ ':'')+'🍚 Riz, eau et fruits 25 ฿ (+20 ♥)',poser('r',25,20,0,'Offrande déposée')]);
   L.push([(O&&O.f?'✔ ':'')+'🥤 Fanta rouge + encens 40 ฿ (+30 ♥, hygiène +5)',poser('f',40,30,5,'Les esprits sont contents')]);
