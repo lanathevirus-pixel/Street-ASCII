@@ -540,8 +540,8 @@ function genCity(){
     const maxw=rem-3*(n-i-1),w=i===n-1?rem:3+Math.floor(r()*(maxw-3+1));rem-=w;
     const pi=dz*4+Math.floor(r()*4);
     let label=null;if(dz===0&&n===1&&r()<0.5)label='H';else if(r()<0.45*0.6){const q=r();
-     // un 7-Eleven de temps en temps seulement, le reste va aux autres enseignes
-     label=q<0.05?'7-ELEVEN':q<0.30?['LAVERIE','BANQUE','BRICO','TATOO','ARMES','SNACK','NOUILLES','SATAY','MASSAGE','COFFEE SHOP'][Math.floor(r()*10)]:NAMES[Math.floor(r()*NAMES.length)];}
+     // 7-Eleven fréquent (≈1 commerce sur 5), le reste va aux autres enseignes
+     label=q<0.20?'7-ELEVEN':q<0.42?['LAVERIE','BANQUE','BRICO','TATOO','ARMES','SNACK','NOUILLES','SATAY','MASSAGE','COFFEE SHOP'][Math.floor(r()*10)]:NAMES[Math.floor(r()*NAMES.length)];}
     building(cx,y0,w,BH,pi,label,label==='H'?14:dz===0?6+Math.floor(r()*9):dz===1?2+Math.floor(r()*4):1+Math.floor(r()*3));cx+=w;
     if(i<n-1){for(let yy=0;yy<BH;yy++)set(cx,y0+yy,ALLEY);cx++;}
    }
