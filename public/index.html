@@ -6981,6 +6981,7 @@ let inside=null,bank=0,license=false,outfit='#2b2b33',fridgeT=0,cookT=0,pantry=3
 // --- bail : 500 ฿ par mois (30 jours de jeu) ---
 const RENT=500,MONTH=30;
 const rentOf=b=>Math.max(200,Math.round(b.house.price*0.13/50)*50);
+const hid=b=>(b.x-OX+600)*1000+(b.y-OY+600);
 let LEASES=[];                    // [{i:index du logement, due:jour de la prochaine échéance, late:0, rent}] : on peut louer plusieurs logements
 const leaseOf=i=>LEASES.find(l=>l.i===i)||null;
 const dayNow=()=>Math.floor(time/DAYLEN);
@@ -6999,17 +7000,17 @@ function isHome(b){return b&&b.house&&(owned.has(b.house.i)||leaseOf(b.house.i))
 const owned=new Set();
 // maisons à vendre
 const houses=[];
-buildings.forEach((b,i)=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4)return;if(hash((b.x-OX)*3,(b.y-OY)*7)<0.13&&houses.length<12){b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2/100)*100,i:houses.length};houses.push(b);
+buildings.forEach((b,i)=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4)return;if(hash((b.x-OX)*3,(b.y-OY)*7)<0.13&&houses.length<12){b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2/100)*100,i:hid(b)};houses.push(b);
  const L={x:b.x+b.w/2,y:b.y+Math.floor(b.h/2)+0.5,text:'A VENDRE',def:'A VENDRE',neon:'#7dff7d',b};labels.push(L);b.houseLabel=L;}});
 // le sud (vers la mer) : maisons à vendre ou à louer, un peu plus chères près de la plage
 buildings.forEach(b=>{if(b.prov||b.label||b.lm||b.pi>=12||b.pi<4||b.house||b.y<185+OY||houses.length>=28)return;
  if(hash((b.x-OX)*3+11,(b.y-OY)*7+5)>=0.22)return;
  const mer=1+Math.max(0,Math.min(0.35,(b.y-OY-200)/150));
- b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2*mer/100)*100,i:houses.length};houses.push(b);
+ b.house={price:Math.round((1500+b.w*b.h*48)*(0.65+hash((b.x-OX)*5+1,(b.y-OY)*11+3)*1.35)*1.2*mer/100)*100,i:hid(b)};houses.push(b);
  const L={x:b.x+b.w/2,y:b.y+Math.floor(b.h/2)+0.5,text:'A VENDRE / LOUER',def:'A VENDRE / LOUER',neon:'#7dff7d',b};labels.push(L);b.houseLabel=L;});
 // maisons en tôle des bourgs de province : pas chères, à acheter ou à louer
 buildings.forEach(b=>{if(!b.tole||b.house)return;
- b.house={price:Math.round((500+b.w*b.h*30)*(0.8+hash(b.x*3,b.y*7)*0.6)/50)*50,i:houses.length};houses.push(b);
+ b.house={price:Math.round((500+b.w*b.h*30)*(0.8+hash(b.x*3,b.y*7)*0.6)/50)*50,i:hid(b)};houses.push(b);
  const L={x:b.x+b.w/2,y:b.y+Math.floor(b.h/2)+0.5,text:'TÔLE · VENDRE/LOUER',def:'TÔLE · VENDRE/LOUER',neon:'#c7d0dc',b};labels.push(L);b.houseLabel=L;});
 function doorOf(b){return{x:b.x+Math.floor(b.w/2),y:b.y+b.h};}
 const LMTYPE={mall:'PARAGON',gare:'GARE',mbk:'MBK',pho:'WAT PHO',stade:'STADE'};
@@ -8160,7 +8161,7 @@ function extraLoad(s){if(!s)return;if(s.pc&&typeof s.pc==='object')for(const k i
  if(typeof s.time==='number'&&s.time>0&&isFinite(s.time))time=s.time;
  vehLoad(s.veh,OLDW);
  PL_PEND.braqV=s.braqV;PL_PEND.butin=s.butin;
- (s.owned||[]).forEach(i=>{if(!(i>=0&&i<houses.length))return;owned.add(i);const b=houses.find(h=>h.house.i===i);if(b){b.houseLabel.text='CHEZ MOI';b.houseLabel.neon='#ffd54a';}});for(const l of LEASES){const bl=houses.find(h=>h.house.i===l.i);if(bl&&bl.houseLabel){bl.houseLabel.text='CHEZ MOI';bl.houseLabel.neon='#7dff7d';}}}
+ const mig=i=>i<1000?(houses[i]?houses[i].house.i:-1):i;LEASES=LEASES.map(l=>({...l,i:mig(l.i)})).filter(l=>l.i>=0);(s.owned||[]).forEach(i=>{i=mig(i);if(!(i>=0&&houses.some(h=>h.house.i===i)))return;owned.add(i);const b=houses.find(h=>h.house.i===i);if(b){b.houseLabel.text='CHEZ MOI';b.houseLabel.neon='#ffd54a';}});for(const l of LEASES){const bl=houses.find(h=>h.house.i===l.i);if(bl&&bl.houseLabel){bl.houseLabel.text='CHEZ MOI';bl.houseLabel.neon='#7dff7d';}}}
 try{extraLoad(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){window.__xl=String(e.stack).slice(0,300);}
 
 
