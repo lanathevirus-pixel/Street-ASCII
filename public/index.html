@@ -1132,7 +1132,7 @@ function hailTick(dt){
  best._hail=time;hailCd=14;
  const P=aiPersona(best);
  const line=aiFill(rnd(HAIL),P).replace(/\{N\}/g,mine);
- toast(entName(best)+' t’interpelle — touche la bulle pour répondre',2800);sfx('coin');
+ toast(entName(best)+' t’interpelle — touche la bulle pour répondre',2800);sfx('hey');
  floaters.push({x:best.x!==undefined?best.x:best.cx+.5,y:(best.y!==undefined?best.y:best.cy+.5)-0.8,text:'« ! »',col:C(255,214,74),t:0});
  // on n'ouvre plus la discussion de force : une bulle flotte au-dessus de lui, à toucher
  best._bub=time;best._bubL=line;
@@ -3752,7 +3752,7 @@ function tileArt0(x,y,k,t){
    for(const r of[1,2]){put(X,Y+r,'|',st,sb);put(X+6,Y+r,'|',st,sb);}break;}
   case SAND:{each((i,r,v)=>{const bg=C(232-v*14,212-v*14,160-v*10);put(X+i,Y+r,v<0.12?'.':v<0.18?',':v>0.985?'*':' ',C(190,165,110),bg);});break;}
   case DOCK:{each((i,r,v)=>{const bg=C(150,105,62);put(X+i,Y+r,r===TH-1?'_':(X+i)%3===0?'|':'=',C(95,62,34),bg);});break;}
-  case WATER:{const ph=time*1.6,em=curDk>0.3,deep=y>CITYH+BEACH+4?Math.min(1,(y-CITYH-BEACH-4)/18):0;
+  case WATER:{const ph=0,em=curDk>0.3,deep=y>CITYH+BEACH+4?Math.min(1,(y-CITYH-BEACH-4)/18):0;
    each((i,r,v)=>{const wv=Math.sin((x*TW+i)*0.55+(y*TH+r)*1.3+ph+v*2);const bg=C(38+wv*8-deep*22,116+wv*12-deep*40,190+wv*10-deep*30);
     let ch=' ',fg=C(150,210,250);if(wv>0.72)ch='~';else if(wv>0.55)ch='-';else if(v>0.985&&y<CITYH){ch='o';fg=C(90,170,90);}else if(y>=CITYH&&v>0.992){ch='^';fg=C(255,255,255);}
     put(X+i,Y+r,ch,fg,bg,em&&v>0.97);});
@@ -3930,7 +3930,7 @@ function render(){
  LOD=fs<=9?(fs<=6?2:1):0;
  PREC=[];decorReset();profImage();profDeb();const PV=WF(player.x,player.y),SC=cols,SR=rows,MG=LOD>1?2:LOD?3:6,MXc=MG*TW,MYc=MG*TH;
  camX=PV[0]-viewW/2;camY=PV[1]-viewH/2;
- let vox,voy;{const ex=camX*TW,ey=camY*TH;vox=Math.floor(ex);voy=Math.floor(ey);camFX=(ex-vox)*cwc;camFY=(ey-voy)*chc;}
+ let vox,voy;{const ex=camX*TW,ey=camY*TH;vox=Math.floor(ex);voy=Math.floor(ey);camFX=Math.round((ex-vox)*cwc);camFY=Math.round((ey-voy)*chc);}
  // buffer logique élargi
  ox=vox-MXc;oy=voy-MYc;cols=SC+2*MXc;rows=SR+2*MYc;const SAVE=[chB,fgB,bgB,emB,upB,lR,lG,lB],SAVEtx=txB;
  {const n2=cols*rows;if(!render.big||render.big.n!==n2){render.big={n:n2,ch:new Array(n2),fg:new Int32Array(n2),bg:new Int32Array(n2),em:new Uint8Array(n2),up:new Uint8Array(n2),tx:new Uint8Array(n2),r:new Float32Array(n2),g:new Float32Array(n2),b:new Float32Array(n2)};}
@@ -4806,7 +4806,7 @@ function tryBuildAt(tx,ty){
  if(!ownedPlots.has(pl.id)){
   {const x=propAutre('p'+pl.id);if(x){toast('Terrain privé : il appartient à '+x.n+'.',2800);return;}}
   plotBuyMenu(pl);return;}
- if(PLN&&PLN[pl.id]&&PLN[pl.id].nat!=='libre'){toast('Terrain exploité ('+NAT[PLN[pl.id].nat].c+') : touche E sur le terrain pour le gérer.',3000);return;}
+ if(PLN&&PLN[pl.id]&&PLN[pl.id].nat!=='libre'&&!demolish&&typeof caisseOf==='function'){const cs=caisseOf(pl);if(cs&&cs.x===tx&&cs.y===ty){toast('C’est l’emplacement de la caisse : déplace-la d’abord (touche E sur le terrain).',3000);return;}}
  if(rotMode&&!demolish){const key=BLD_BY_T[t];if(key&&ROTK.has(key)){brot[k]=((brot[k]|0)+1)%(key==='fence'?2:4);setTile(k,t);saveGame();toast('Objet tourné',1200);}else toast('Touche un meuble, une clôture ou un garage pour le tourner',2200);return;}
  if(demolish){
   if(roofSet.has(k)){const g=roofG.has(k)?roofG.get(k):k;const del=[k];for(const[a,b]of roofG)if(b===g&&a!==k)del.push(a);
@@ -5059,6 +5059,8 @@ function noise(dur,vol,freq,delay){if(!AC||MUTE)return;const t=AC.currentTime+(d
  const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||2000;const g=AC.createGain();g.gain.value=vol||0.3;s.connect(f);f.connect(g);g.connect(GFX);s.start(t);}
 function sfx(n){try{sfx0(n);}catch(e){}}
 function sfx0(n){if(!AC||MUTE)return;switch(n){
+ case 'sms':tone(1175,0.09,'sine',0.16);tone(1568,0.16,'sine',0.14,0,0.1);tone(2349,0.22,'sine',0.05,0,0.1);break;   // petit « ding-dong » de message, doux
+ case 'hey':tone(330,0.16,'triangle',0.14,520);tone(520,0.2,'triangle',0.12,380,0.14);tone(660,0.12,'sine',0.05,0,0.14);break;   // une voix qui hèle
  case 'coin':tone(988,0.08,'square',0.12);tone(1319,0.18,'square',0.12,0,0.07);break;
  case 'shot':noise(0.05,0.6,6000);noise(0.22,0.45,1800,0.01);tone(140,0.16,'sine',0.35,45);tone(900,0.05,'sawtooth',0.08,200);noise(0.5,0.12,500,0.06);break;
  case 'dog':{const bark=d=>{tone(520,0.1,'sawtooth',0.13,230,d);tone(1040,0.08,'square',0.04,420,d);noise(0.06,0.14,2400,d);};bark(0);if(Math.random()<0.7)bark(0.2);}break;
@@ -6098,7 +6100,7 @@ function smsAdd(e,from,txt,extra){
 const smsPanelOpen=()=>$('mapPanel').classList.contains('open')&&mapTab==='sms';
 function smsNotify(T,txt){
  if(smsPanelOpen())return;
- sfx('coin');toast('\ud83d\udcec SMS de '+T.name+' : \u00ab '+txt.slice(0,60)+(txt.length>60?'\u2026':'')+' \u00bb (touche P)',3600);}
+ sfx('sms');toast('\ud83d\udcec SMS de '+T.name+' : \u00ab '+txt.slice(0,60)+(txt.length>60?'\u2026':'')+' \u00bb (touche P)',3600);}
 // le nom du coin : on prend le panneau ou le quartier le plus proche
 function placeName(x,y){let best=null,bd=1e9;
  for(const L of labels){if(L.dim)continue;const v=d2(L.x,L.y,x,y);if(v<bd){bd=v;best=L;}}
@@ -9956,8 +9958,8 @@ const netClair=(c,k)=>netFondu(c,0xFFFFFF,k);
 //   force, joint vertical tous les M colonnes, force, decalage d'assise]
 function netJointH(st,wy){
  switch(st){
-  case 's':return (wy%2===0)?0.11:0;        // joints de dalles
-  case 'r':return (wy%4===0)?0.085:0;       // couture d'enrobe, une par tuile
+  case 's':return (wy%2===0)?0.14:0;        // joints de dalles
+  case 'r':return (wy%4===0)?0.115:0;       // couture d'enrobe, une par tuile
   case 'a':return (wy%3===0)?0.08:0;
   case 'd':return (wy%3===0)?0.06:0;
   default:return 0;}}
@@ -9989,7 +9991,7 @@ function netSurfaces(cx,cols,rows,cwc,chc,BQ,LXA,LYA){
    if(b<0){ST[sx]=0;videH();hc=-2;videV(sx);vc[sx]=-2;prev[sx]=0;continue;}
    const wx=LXA[i],wy=LYA[i],st=surfType(wx,wy,i);
    // --- joint horizontal, ou caniveau au pied du trottoir ---
-   const cani=(st==='r'&&prev[sx]==='s')?0.22:0;
+   const cani=(st==='r'&&prev[sx]==='s')?0.32:0;
    const k=cani||netJointH(st,wy),r=netRide(st,wy);
    const c=k?netSombre(b,k):r?netClair(b,r):-1;
    if(c!==hc){videH();hc=c;hx=sx;hn=1;}else hn++;
@@ -11388,7 +11390,7 @@ function ferryTick(dt){
  if(!ISL.fm||!ISL.ferry||!ISL2.ferry||!ISL3.ferry)return;if(!FERRY_INIT){FERRY_INIT=true;ferryBikes();}const hr=hour(),dk=gDay();
  for(const f of FERRY.list){
   if(f.st==='idle'){if(f.day!==dk&&hr>=f.hour-1.5&&hr<f.hour+3){f.day=dk;f.st='board';f.load=Math.floor(8+Math.random()*14);f.h=1;ferrySetAt(f,'M');}continue;}
-  if(f.st==='board'){if(f.load<46&&Math.random()<dt*0.9)f.load++;if(hr>=f.hour||(hr<f.hour-2&&hr>2)){ferryLeg(f,1);f.h=1;toast('⛴ Le ferry quitte la ville : KOH TALAY, KOH MAPRAO, KOH NAKA, puis retour.',2800);}continue;}
+  if(f.st==='board'){if(f.load<46&&Math.random()<dt*0.9)f.load++;if(hr>=f.hour||(hr<f.hour-2&&hr>2)){ferryLeg(f,1);f.h=1;if(player.y>=CITYH-12)toast('⛴ Le ferry quitte la ville : KOH TALAY, KOH MAPRAO, KOH NAKA, puis retour.',2800);}continue;}
   if(f.st==='sail'){
    const L=f.leg.L,v=Math.max(0.9,Math.min(7,Math.min(f.s,L-f.s)*1.3+0.9));f.s+=v*dt;
    const u=Math.min(L,f.s);let i=1;while(i<f.leg.pts.length-1&&f.leg.cum[i]<u)i++;
@@ -11507,12 +11509,13 @@ function plotMenu(pl){
  const nat=natureOf(pl.id),N=NAT[nat],st=plotSt(pl.id),wk=Math.floor(time/DAYLEN/7);
  if(nat==='libre'){
   const rows=Object.keys(NAT).filter(k=>k!=='libre').map(k=>{const cost=Math.round(plotPrice(pl,k)*0.35/100)*100;return{label:'Aménager : '+NAT[k].c+' — '+fmtB(cost),fn:()=>plotConvert(pl,k,cost)};});
-  showTalk('MON TERRAIN · libre',`Terrain libre : tu peux y construire (BÂTIR).<br>Ou l’<b>aménager</b> pour qu’il rapporte chaque semaine. <small>Attention : l’aménagement fait disparaître tes constructions.</small><br><small>En poche ${money} ฿ · en banque ${bank} ฿.</small>`,[{label:'🔑 Clés ('+((PLK[pl.id]||[]).length)+') · terrain '+(plotHasDoor(pl)?'fermé':'ouvert'),fn:()=>plotKeysMenu(pl)}].concat(rows).concat([{label:'💸 Vendre le terrain',fn:()=>plotSell(pl)},{label:'Fermer'}]));return;}
+  showTalk('MON TERRAIN · libre',`Terrain libre : tu peux y construire (BÂTIR).<br>Ou l’<b>aménager</b> pour qu’il rapporte chaque semaine. <small>Tes constructions restent : tu pourras toujours bâtir sur le terrain.</small><br><small>En poche ${money} ฿ · en banque ${bank} ฿.</small>`,[{label:'🔑 Clés ('+((PLK[pl.id]||[]).length)+') · terrain '+(plotHasDoor(pl)?'fermé':'ouvert'),fn:()=>plotKeysMenu(pl)}].concat(rows).concat([{label:'💸 Vendre le terrain',fn:()=>plotSell(pl)},{label:'Fermer'}]));return;}
  const gross=plotRev(pl,nat,st,wk),wages=plotWages(st),full=plotRev(pl,nat,Array.from({length:N.slots},()=>({sk:1})),wk);
  const list=st.length?st.map(s=>`• ${s.nm} (${s.w} ฿/sem · ★${s.sk.toFixed(2)})`).join('<br>'):'<i>Personne : le terrain est à l’abandon.</i>';
  const btn=[];
  if(st.length<N.slots)btn.push({label:'👤 Embaucher ('+st.length+'/'+N.slots+')',fn:()=>plotHire(pl)});
  st.forEach((s,i)=>btn.push({label:'❌ Licencier '+s.nm,fn:()=>{st.splice(i,1);toast(s.nm+' est licencié(e).',2200);saveGame();setTimeout(()=>plotMenu(pl),60);}}));
+ btn.push({label:'📦 Déplacer la caisse ici (là où tu te tiens)',fn:()=>caisseDeplacer(pl)});
  btn.push({label:'🔄 Changer de nature',fn:()=>plotChange(pl)});
  btn.push({label:'💸 Vendre le terrain',fn:()=>plotSell(pl)});
  if(PLLOG)btn.push({label:'📒 Dernier bilan',fn:()=>toast(PLLOG,6000)});
@@ -11524,7 +11527,6 @@ function plotChange(pl){
 function plotConvert(pl,nat,cost){
  if(money+bank<cost){toast('Pas assez d’argent ('+fmtB(cost)+')');return;}
  let r=cost;const m=Math.min(money,r);money-=m;r-=m;bank-=r;
- for(let y=pl.y;y<pl.y+pl.h;y++)for(let x=pl.x;x<pl.x+pl.w;x++){const k=y*W+x;if(tile[k]!==FREE&&plotOf[k]===pl.id){tile[k]=FREE;under[k]=FREE;}}
  PLN[pl.id]={nat,staff:[],nw:0,nt:0};plotLabels();try{refreshAtlas();}catch(e){}
  toast('Terrain converti en '+NAT[nat].c+'. Embauche du personnel !',3000);sfx('coin');saveGame();setTimeout(()=>plotMenu(pl),80);}
 function plotHire(pl){
@@ -11545,7 +11547,17 @@ function plotsTick(dt){
  if(gross||wages){PLLOG='Bilan de la semaine : +'+gross+' ฿ de recettes, −'+wages+' ฿ de salaires = '+(gross-wages>=0?'+':'')+(gross-wages)+' ฿ en banque.'+(quit.length?' Faute d’argent, le personnel de '+quit.length+' terrain(s) a démissionné.':'');
   toast('💰 '+PLLOG,6500);sfx('coin');saveGame();}}
 // ---------- décor des terrains exploités (dessiné dans la tuile) ----------
-function caisseOf(pl){return{x:pl.x+Math.floor(pl.w/2),y:pl.y+pl.h-2};}
+// la caisse : à sa place par défaut, ou là où le joueur l'a posée ; toujours sur une case encore libre du terrain
+function caisseOf(pl){
+ const e=PLN&&PLN[pl.id],ok=(x,y)=>x>=pl.x&&x<pl.x+pl.w&&y>=pl.y&&y<pl.y+pl.h&&plotOf[y*W+x]===pl.id&&tile[y*W+x]===FREE&&!roofSet.has(y*W+x);
+ if(e&&e.cx!=null&&ok(e.cx,e.cy))return{x:e.cx,y:e.cy};
+ const d={x:pl.x+Math.floor(pl.w/2),y:pl.y+pl.h-2};if(ok(d.x,d.y))return d;
+ for(let y=pl.y+pl.h-1;y>=pl.y;y--)for(let x=pl.x;x<pl.x+pl.w;x++)if(ok(x,y))return{x,y};
+ return d;}
+function caisseDeplacer(pl){
+ const x=Math.floor(player.x),y=Math.floor(player.y),k=y*W+x;
+ if(plotOf[k]!==pl.id||tile[k]!==FREE||roofSet.has(k)){toast('Tiens-toi sur une case libre de ton terrain, puis touche E.',3200);return;}
+ PLN[pl.id].cx=x;PLN[pl.id].cy=y;try{refreshAtlas();}catch(e){}toast('Caisse déplacée ici.',2200);sfx('coin');saveGame();}
 function plotCaisseNear(){
  if(!PLN)return null;const px=player.x,py=player.y;
  for(const p of plots){if(!ownedPlots.has(p.id))continue;const e=PLN[p.id];if(!e||e.nat==='libre')continue;const c=caisseOf(p);
@@ -12754,8 +12766,12 @@ function gangPerd(d,pts,att){
 function assDansDistrict(){return !inside&&distOf(player.x,player.y)===ASS.d;}
 function assSpawn(){
  const A=ASS,M=gangMeta()[A.att],n=3+Math.round(COMM_K[A.d]*1.5)+A.wave;
- for(let i=0;i<n;i++){const c=findCell(t=>pedWalk(t),7,12,true);if(!c)continue;
-  const p=addPed(c.x,c.y);p.color=M?M.col:'#c01818';p.hat=true;p.hair='#111111';p.bike=null;p.goon=A.att;p.state='fight';p.timer=99;p.hitCd=1+Math.random();p.gun=Math.random()<0.3+0.12*A.wave;p.gcd=2+Math.random()*2;A.goons.push(p);}
+ // tous armés ; ils arrivent par groupes de 3 dans une voiture aux couleurs du gang, laissée sur la route (on peut la shooter ou la défoncer)
+ let car=null;
+ for(let i=0;i<n;i++){
+  if(i%3===0){const rc=findCell(t=>t===ROAD,8,14,true);car=rc?addCar('parked',rc.x,rc.y,Math.floor(Math.random()*4),M?M.col:'#c01818'):null;if(car){car.hp=100;car.gangCar=A.att;}}
+  const cc=(car&&findCellAt(car.cx,car.cy,t=>pedWalk(t),1,3))||findCell(t=>pedWalk(t),7,12,true);if(!cc)continue;
+  const p=addPed(cc.x,cc.y);p.color=M?M.col:'#c01818';p.hat=true;p.hair='#111111';p.bike=null;p.goon=A.att;p.state='fight';p.timer=99;p.hitCd=1+Math.random();p.gun=true;p.gcd=1.5+Math.random()*2;A.goons.push(p);}
  A.wave++;A.pause=0;toast('⚔ Vague '+A.wave+'/'+A.waves+' : '+n+' hommes des '+(M?M.nom:'rivaux')+' arrivent !',3200,true);try{sfx('alarm');}catch(e){}}
 function assFin(win,soft){
  const A=ASS;ASS=null;hudAss('');assCD=420+Math.random()*420;
