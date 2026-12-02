@@ -6556,8 +6556,7 @@ function nearInteract(){
  {const c=nearTaxi();if(c)return{t:'taxi',c,label:'TAXI'};}
  const tx=Math.floor(player.x),ty=Math.floor(player.y);
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=tx+dx,y=ty+dy;if(!inB(x,y))continue;const k=y*W+x,t=tile[k];
-  {const po=(typeof plotObjAt==='function')?plotObjAt(k,t):null;if(po)return po;}
-  if(t===B_ARC||t===B_WASH||t===B_TATC||t===B_BARC||t===B_GYMW||t===B_SEATC)return{t:'bdeco',label:'EXAMINER'};
+  {const so=SHOPOBJ[t];if(so)return{t:'shopobj',c:so[0],ty:so[1],label:so[2]};}
   if(t===B_BED)return{t:'bed',label:'DORMIR'};
   if(t===B_SHOWER)return{t:'bshower',label:'SE DOUCHER'};
   if(t===B_KITCHEN)return{t:'bkitchen',label:'CUISINER'};
@@ -6579,7 +6578,7 @@ function nearInteract(){
 function doInteract(it){
  if(it.t==='leavepax'){paxExit();return;}
   if(it.t==='stoptaxi'){endTaxiRide(false);return;}
- if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotshop'){plotShop(it.pl);return;}if(it.t==='plotobj'){plotShop(it.pl,true);return;}if(it.t==='bdeco'){toast('Il faut que ce soit sur un terrain exploité, avec du personnel, pour que ça serve.',3000);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
+ if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotshop'){plotShop(it.pl);return;}if(it.t==='shopobj'){useObj({c:it.c},it.ty);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
  if(it.t==='pet'){petAnimal(it.a);return;}
  if(it.t==='shrine'){spiritMenu(0,it.key);return;}
  if(it.t==='enter'){enterBuilding(it.d);return;}
@@ -6608,6 +6607,8 @@ function updateWorld2(dt){
 // ---------------- rendu des nouveautés ----------------
 function dirtArt(X,Y,x,y){const j=hash(x,y)-0.5,bg=C(176+j*2,146+j*2,104+j*2);
  for(let r=0;r<TH;r++)for(let i=0;i<TW;i++){const v=hash(X+i,Y+r);put(X+i,Y+r,v<0.3?'.':v<0.45?',':v<0.55?':':v<0.6?"'":v<0.63?'"':'`',v>=0.6&&v<0.63?C(90,140,60):C(140,110,75),bg);}}
+// les objets de commerce du mode construction : même code et même menu que dans les commerces de base, où qu'on les pose
+const SHOPOBJ={[B_ARC]:['A','ARCADE','JOUER'],[B_WASH]:['M','LAVERIE','LAVERIE'],[B_TATC]:['N','TATOO','TATOUAGE'],[B_BARC]:['Q','BAR','COMMANDER'],[B_GYMW]:['G','GYM','S’ENTRAÎNER'],[B_SEATC]:['E','CINE','CINÉMA']};
 function extraTile(x,y,k,t){
  const base0=FURN.has(t)?0:t,pk=paintK[k];
  if(pk&&PAINTABLE.has(base0)){PAINTC=C(PEINT[pk][1],PEINT[pk][2],PEINT[pk][3]);try{extraTile0(x,y,k,t);}finally{PAINTC=-1;}return;}
@@ -6651,7 +6652,7 @@ function bordPlancher(x,y,X,Y){
 function porteSeed(x,y){const m=(dx,dy)=>{if(!inB(x+dx,y+dy))return false;const q=tile[(y+dy)*W+x+dx];return q===B_BRICK||q===B_WOOD||q===B_DOOR||q===WALL||q===B_GAR;};
  return (m(0,-1)||m(0,1))&&!(m(-1,0)||m(1,0))?2:0;}
 // murs fins : un trait de 3 colonnes qui se raccorde aux murs voisins
-const FURN_DEC={[B_BED]:'lit',[B_LAMP]:'lampeint',[B_PLANT]:'plante',[B_SHOWER]:'douche',[B_KITCHEN]:'cuisine',[B_TV]:'tele',[B_SOFA]:'canape',[B_TABLE]:'table',[B_SPIRIT]:'autel',[B_ALTAR]:'autelb',[B_MASSAGE]:'natte',[B_COMMODE]:'commode'};
+const FURN_DEC={[B_BED]:'lit',[B_LAMP]:'lampeint',[B_PLANT]:'plante',[B_SHOWER]:'douche',[B_KITCHEN]:'cuisine',[B_TV]:'tele',[B_SOFA]:'canape',[B_TABLE]:'table',[B_SPIRIT]:'autel',[B_ALTAR]:'autelb',[B_MASSAGE]:'natte',[B_COMMODE]:'commode',[B_ARC]:'borne',[B_WASH]:'machinelaver',[B_TATC]:'fauteuiltat',[B_BARC]:'comptoirbar',[B_GYMW]:'muscu',[B_SEATC]:'siegecine'};
 function murFin(x,y,X,Y,t){
  const W_=(dx,dy)=>{if(!inB(x+dx,y+dy))return false;const q=tile[(y+dy)*W+x+dx];return q===B_BRICK||q===B_WOOD||q===B_DOOR||q===B_GAR||q===WALL;};
  const D=t===B_DOOR,bg=D?C(204,142,74):t===B_BRICK?C(172,82,60):C(168,118,66),fg=D?C(120,70,26):t===B_BRICK?C(118,48,34):C(100,65,30),top=lighten(bg,35);
@@ -9523,6 +9524,50 @@ function decorHD(kind,seed,nuit){
    for(const yy of[9.6,13.6,17.6]){add(2.2,dBox(0,yy,8.4,1.7,0.4),lighten(WD,18),0.9);add(2.5,dEll(0,yy,1.1,0.6),C(236,200,110),0.5);}
    add(1.2,dBox(-8.6,22,0.9,1.4,0.2),WK,0.5);add(1.2,dBox(8.6,22,0.9,1.4,0.2),WK,0.5);
    break;}
+  case 'borne':{   // borne d'arcade : caisson, bandeau lumineux, écran, pupitre, joystick et boutons
+   add(1,dBox(0,16,6.6,8.4,0.7),C(52,40,96),3.8);
+   add(1.6,dBox(0,7.6,5.8,2.2,0.5),C(255,176,0),1.6,{lum:!!nuit});
+   add(2,dBox(0,12.4,5.0,3.4,0.4),C(20,26,60),1.5);
+   add(2.5,dBox(0,12.4,4.2,2.7,0.3),C(110,230,255),1.2,{lum:true});
+   add(2.2,dBox(0,18.4,5.8,2.2,0.5),C(40,30,70),1.3);
+   add(3,dSeg(-2.2,18.4,-2.2,17.2,0.5,0.4),C(230,230,235),0.5);add(3.1,dEll(-2.2,17,1.0,0.8),C(220,40,50),0.9);
+   add(3,dEll(1.4,18.6,0.8,0.6),C(255,200,40),0.6);add(3,dEll(3.2,18.2,0.8,0.6),C(80,200,120),0.6);
+   break;}
+  case 'machinelaver':{   // machine à laver : caisson blanc, hublot, tableau de bord
+   add(1,dBox(0,15,6.8,8.8,0.8),C(226,230,238),3.8);
+   add(1.5,dBox(0,7.4,6.0,1.5,0.4),C(150,158,172),1.0);
+   add(1.7,dEll(-3.6,7.4,0.8,0.7),C(255,120,80),0.5);add(1.7,dEll(3.6,7.4,0.8,0.7),C(80,170,255),0.5);
+   add(2,dEll(0,16,4.2,4.2),C(120,128,142),1.4);
+   add(2.5,dEll(0,16,3.3,3.3),C(70,130,200),1.0,{lum:!!nuit});
+   add(2.8,dEll(-1,15,1.1,0.8),C(200,230,255),0.6);
+   break;}
+  case 'fauteuiltat':{   // fauteuil de tatoueur : assise, dossier incliné, accoudoirs, plateau d'outils
+   add(1,dBox(0,18,5.2,1.6,0.5),C(30,28,36),1.2);
+   add(1.5,dBox(0,16.8,5.4,4.6,0.9),C(150,40,70),2.6);
+   add(2,dBox(0,10.4,5.4,3.6,0.9),C(176,52,86),3.0);
+   for(const s of[-1,1])add(2.4,dBox(s*6.8,15.4,1.2,4.2,0.5),C(40,36,46),1.6);
+   add(2,dBox(10,16,1.6,3.4,0.4),C(190,196,206),1.0);add(2.6,dBox(10,15,0.5,0.5,0.2),C(255,90,140),0.5);
+   break;}
+  case 'comptoirbar':{   // comptoir de bar : zinc, bouteilles, verres, tabourets
+   add(1,dBox(0,16,11.2,4.6,0.8),C(96,60,30),2.8);
+   add(1.6,dBox(0,15.2,11.8,3.6,0.6),C(176,128,72),2.6);
+   for(const[dx,c]of[[-7.5,C(60,140,70)],[-4.5,C(210,150,50)],[-1.5,C(190,60,60)],[1.5,C(70,120,200)]])add(3,dBox(dx,13,0.8,1.3,0.3),c,1.6);
+   add(3,dEll(5,15,1.1,0.9),C(235,245,255),0.7);add(3,dEll(7.5,15.5,1.1,0.9),C(235,245,255),0.7);
+   for(const dx of[-6,0,6])add(2,dEll(dx,22,2.0,1.4),C(40,36,44),1.4);
+   break;}
+  case 'muscu':{   // banc de développé-couché et barre chargée
+   add(1,dBox(0,17.5,3.4,8,0.6),C(36,38,44),1.6);
+   add(1.4,dBox(0,17.5,2.6,7.2,0.5),C(190,50,50),1.4);
+   for(const s of[-1,1]){add(2,dSeg(s*4.4,11.8,s*4.4,6.8,0.8,0.7),C(120,126,136),1.0);}
+   add(3,dBox(0,9.2,12,0.7,0.3),C(190,196,206),0.8);
+   for(const s of[-1,1]){add(3.2,dBox(s*9.4,9.2,1.2,3.2,0.4),C(40,42,50),1.4);add(3.3,dBox(s*7.4,9.2,0.9,2.4,0.3),C(80,84,94),1.1);}
+   break;}
+  case 'siegecine':{   // fauteuil de cinéma : assise et dossier rembourrés, accoudoirs, porte-gobelet
+   add(1,dBox(0,17.5,5.6,4.8,0.9),C(120,26,34),2.4);
+   add(1.8,dBox(0,10.4,5.8,3.6,0.9),C(168,44,56),3.4);
+   for(const s of[-1,1])add(2.4,dBox(s*6.8,16.2,1.2,5.2,0.5),C(70,20,26),1.8);
+   add(3,dEll(6.8,13.6,0.9,0.7),C(230,230,235),0.5);
+   break;}
   case 'tele':{
    add(1,dBox(0,18,9.5,1.3,0.4),lighten(SOMBRE,10),0.9);                    // meuble
    add(1.2,dSeg(0,16.5,0,18,1,1.6),SOMBRE,0.8);                            // pied
@@ -11617,8 +11662,8 @@ function plotCaisseNear(){
  for(const p of plots){if(!ownedPlots.has(p.id))continue;const e=PLN[p.id];if(!e||e.nat==='libre')continue;const c=caisseOf(p);
   if(d2(c.x+.5,c.y+.5,px,py)<1.9*1.9)return p;}return null;}
 // l'objet qui sert le commerce, selon le code de la nature (mode construction)
-const NAT_OBJ={Q:B_BARC,M:B_WASH,N:B_TATC,G:B_GYMW,A:B_ARC,E:B_SEATC,R:B_BED,garage:B_GAR};
-const NAT_OBJN={Q:'un comptoir de bar',M:'une machine à laver',N:'un fauteuil de tatoueur',G:'un appareil de muscu',A:'une borne d’arcade',E:'un siège de cinéma',R:'un lit',garage:'un garage'};
+const NAT_OBJ={Q:B_BARC,M:B_WASH,N:B_TATC,G:B_GYMW,A:B_ARC,E:B_SEATC};
+const NAT_OBJN={Q:'un comptoir de bar',M:'une machine à laver',N:'un fauteuil de tatoueur',G:'un appareil de muscu',A:'une borne d’arcade',E:'un siège de cinéma'};
 function plotObjAt(k,t){
  const pi=plotOf[k];if(pi<0||!ownedPlots.has(pi))return null;const e=PLN&&PLN[pi];if(!e||e.nat==='libre')return null;
  const N=NAT[e.nat];if(!N||NAT_OBJ[N.code]!==t)return null;
