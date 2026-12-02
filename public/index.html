@@ -465,13 +465,13 @@ function WGR(u,v){const g=WG(u,v);const bi=Math.floor(g[0]/PX)-OXB,bj=Math.floor
  const D=BLKD[bj*(NB+1)+bi],x=u-D[0],y=v-D[1],mx2=x-(bi+OXB)*PX,my2=y-(bj+OYB)*PY;
  if(mx2>=RWD+1&&mx2<PX-1&&my2>=RWD+1&&my2<PY-1){if(tile[Math.floor(y)*W+Math.floor(x)]===WATER)return[g[0],g[1],1];return[x,y];}
  return[g[0],g[1],1];}
-const DECO=(vx,vy,cx,cy)=>{ // déco thaïe : maisons des esprits, pots de fleurs, guirlandes, lanternes, drapeaux
+const DECO=(vx,vy,cx,cy)=>{ // déco thaïe : tapis de fleurs, pots, guirlandes — calme : peu de contraste entre le motif et le fond, pas de couleurs vives
  const h=hash(Math.floor(vx),Math.floor(vy)),k=(cx*3+cy*7)%11;
- if(h<0.12)return k<3?['^',C(255,200,60),C(170,30,40)]:k<6?['A',C(255,215,90),C(150,25,35)]:['=',C(240,190,60),C(120,20,30)];
- if(h<0.34)return[k%2?'%':'&',C(90,200,90),C(150,85,50)];
- if(h<0.44)return['o',k%2?C(255,90,60):C(255,210,70),C(205,180,150)];
- if(h<0.5)return['*',C(255,160,200),C(205,180,150)];
- return[(cx+cy)%4===0?'+':'.',C(170,140,110),C(214,196,168)];};
+ if(h<0.12)return k<3?['^',C(176,120,92),C(150,84,84)]:k<6?['.',C(172,128,96),C(150,84,84)]:['=',C(166,112,92),C(150,84,84)];
+ if(h<0.34)return[k%2?'.':',',C(122,150,98),C(150,118,92)];
+ if(h<0.44)return['.',k%2?C(196,150,130):C(200,176,120),C(205,184,156)];
+ if(h<0.5)return['.',C(206,170,184),C(205,184,156)];
+ return[' ',C(190,166,138),C(212,196,170)];};
 let WKC=null;function WK(mx,my){if(mx<-40||my<-40||mx>=2*W+40||my>=2*H+40)return -1;if(!WKC){WKC=new Int32Array((2*W+80)*(2*H+80)).fill(-2);}const q=(my+40)*(2*W+80)+(mx+40);let v=WKC[q];if(v===-2){const g=WGR((mx+0.5)/2,(my+0.5)/2),x=Math.floor(g[0]),y=Math.floor(g[1]);v=g[2]?-3:x>=0&&y>=0&&x<W&&y<H?y*W+x:-1;WKC[q]=v;}return v;}
 function WDIRinv(x,y,a){const p=WF(x,y),q=WG(p[0]+Math.cos(a)*0.25,p[1]+Math.sin(a)*0.25);return Math.atan2(q[1]-y,q[0]-x);}
 
@@ -3712,8 +3712,8 @@ function tileArt0(x,y,k,t){
    const bg=C(226+j*3,222+j*3,214+j*3);
    each((i,r,v)=>{const w=hash(X+i+7,Y+r+29),joint=((Y+r)%2===0)||(((X+i)+((Y+r)%4===1?0:3))%6===0);
     const ch=((Y+r)%2===0)?'_':(((X+i)+((Y+r)%4===1?0:3))%6===0)?'|':v<0.2?'.':v<0.27?',':v<0.3?'\u00b7':' ';
-    put(X+i,Y+r,ch,joint?C(186,181,173):w<0.3?C(170,166,158):C(204,199,191),
-     w<0.12?lighten(bg,-13):w<0.26?lighten(bg,-6):w>0.92?lighten(bg,6):bg);});
+    put(X+i,Y+r,ch,joint?C(196,191,183):C(208,203,195),
+     w<0.08?lighten(bg,-3):w>0.95?lighten(bg,2):bg);});   // dalles calmes : joints fins, aucune tache
    const rd=d=>{const nx=x+DX[d],ny=y+DY[d];return inB(nx,ny)&&isRoad(tile[ny*W+nx]);};
    const cut=curbCut(k),cf=cut?C(150,148,140):C(250,250,246),cb=cut?C(176,174,168):C(206,204,198),fd=C(92,90,86),fb=C(150,148,142);
    if(rd(0))row(0,cut?'^-^-^-^':'=======',cf,cb);
@@ -4146,23 +4146,36 @@ function render(){
    const fl=()=>{if(rn&&rc>=0){ctx.fillStyle=colStr(rc);ctx.fillRect(rx*cwc,Y,rn*cwc+0.8,chc+0.8);}rn=0;};
    for(let sx=0;sx<cols;sx++){const b=BQ[sy*cols+sx];if(b!==rc){fl();rc=b;rx=sx;rn=1;}else rn++;}
    fl();}
- } else {{const nw=performance.now();if(render.kpT){const dtm=nw-render.kpT;render.kpE=(render.kpE||dtm)*0.97+dtm*0.03;if(render.kpE>42&&render.kpQ!==2.6&&(render.kpN=(render.kpN||0)+1)>90)render.kpQ=2.6;}render.kpT=nw;}
-  const KP=render.kpQ||3.4,SW=Math.ceil(cols*KP),SH=Math.ceil(rows*KP);if(!render.bgc||render.bgc.width!==SW||render.bgc.height!==SH){render.bgc=document.createElement('canvas');render.bgc.width=SW;render.bgc.height=SH;render.bgx=render.bgc.getContext('2d');render.bgd=render.bgx.createImageData(SW,SH);}
-  const D=render.bgd.data;D.fill(0);
-  // luminance par case (une fois) et colonnes de pixels précalculées : la boucle par pixel ne fait plus aucune allocation ni appel de fonction
+ } else {{const nw=performance.now();if(render.kpT){const dtm=nw-render.kpT;render.kpE=(render.kpE||dtm)*0.97+dtm*0.03;   // finesse du sol adaptative (visée : 30 images/s) : 6,2 → 4,6 → 3,4 → 2,6 sous-pixels par case
+   const T=[6.2,4.6,3.4,2.6],qi=render.kpI||0;
+   if(render.kpE>36&&qi<3&&(render.kpN=(render.kpN||0)+1)>60){render.kpI=qi+1;render.kpQ=T[qi+1];render.kpN=0;render.kpE=28;}else if(render.kpE<=36)render.kpN=0;}render.kpT=nw;}
+  const KP=render.kpQ||6.2,SW=Math.ceil(cols*KP),SH=Math.ceil(rows*KP);if(!render.bgc||render.bgc.width!==SW||render.bgc.height!==SH){render.bgc=document.createElement('canvas');render.bgc.width=SW;render.bgc.height=SH;render.bgx=render.bgc.getContext('2d');render.bgd=render.bgx.createImageData(SW,SH);}
+  const D32=render.bgd32&&render.bgd32.length===SW*SH?render.bgd32:(render.bgd32=new Uint32Array(render.bgd.data.buffer));D32.fill(0);
+  // luminance par case (une fois)
   const NC=cols*rows;if(!render.lum||render.lum.length<NC)render.lum=new Float32Array(NC);const LL=render.lum;
   for(let i=0;i<NC;i++){const b=BQ[i];LL[i]=b<0?0:LUM(b);}
-  if(!render.pcol||render.pcol.cols!==cols||render.pcol.SW!==SW){const PS=new Int32Array(SW),PJ=new Int32Array(SW),PQ=new Int32Array(SW);
-   for(let px=0;px<SW;px++){const fx=(px+0.5)/KP,sx=Math.floor(fx),qx=fx-sx;PS[px]=sx;PJ[px]=sx+(qx>=0.5?1:-1);PQ[px]=Math.floor(qx*3);}
-   render.pcol={cols,SW,PS,PJ,PQ};}
-  const{PS,PJ,PQ}=render.pcol,A1=374761393|0,A2=668265263|0;
-  for(let py=0;py<SH;py++){const fy=(py+0.5)/KP,sy=Math.floor(fy);if(sy>=rows)break;const qy=fy-sy,jy=sy+(qy>=0.5?1:-1),q3y=Math.floor(qy*3),rowI=sy*cols,jyOk=jy>=0&&jy<rows,jyI=jy*cols;
-   for(let px=0;px<SW;px++){const sx=PS[px];if(sx>=cols)break;const i=rowI+sx,b=BQ[i];if(b<0)continue;
-    const jx=PJ[px],lb=LL[i];let r=(b>>16)&255,g=(b>>8)&255,bl=b&255,wt=1;
-    if(jx>=0&&jx<cols){const j=rowI+jx,c=BQ[j];if(c>=0){const d=LL[j]-lb;if(d<=0.1&&d>=-0.1){r+=((c>>16)&255)*0.42;g+=((c>>8)&255)*0.42;bl+=(c&255)*0.42;wt+=0.42;}}}
-    if(jyOk){const j=jyI+sx,c=BQ[j];if(c>=0){const d=LL[j]-lb;if(d<=0.1&&d>=-0.1){r+=((c>>16)&255)*0.42;g+=((c>>8)&255)*0.42;bl+=(c&255)*0.42;wt+=0.42;}}}
-    let h=Math.imul(LXA[i]*3+PQ[px],A1)^Math.imul(LYA[i]*3+q3y,A2);h=Math.imul(h^(h>>>15),-2048144777);
-    const nz=1/wt,o=(py*SW+px)*4;D[o]=r*nz;D[o+1]=g*nz;D[o+2]=bl*nz;D[o+3]=255;}}
+  // une case = 4 demi-colonnes x 4 demi-lignes de couleurs : (voisin gauche|droite) x (tiers du bord ou du milieu). On les calcule par case, puis on remplit les pixels par simple copie.
+  if(!render.pcol||render.pcol.cols!==cols||render.pcol.SW!==SW||render.pcol.SH!==SH){
+   const PS=new Int32Array(SW),PC=new Uint8Array(SW),QS=new Int32Array(SH),QC=new Uint8Array(SH);
+   for(let px=0;px<SW;px++){const fx=(px+0.5)/KP,sx=Math.floor(fx),qx=fx-sx,th=Math.floor(qx*3);PS[px]=sx;PC[px]=qx>=0.5?(th===2?3:2):(th===0?0:1);}
+   for(let py=0;py<SH;py++){const fy=(py+0.5)/KP,sy=Math.floor(fy),qy=fy-sy,th=Math.floor(qy*3);QS[py]=sy;QC[py]=qy>=0.5?(th===2?3:2):(th===0?0:1);}
+   render.pcol={cols,SW,SH,PS,PC,QS,QC};}
+  const{PS,PC,QS,QC}=render.pcol;
+  if(!render.cc||render.cc.length<NC*16)render.cc=new Int32Array(NC*16);const CC=render.cc;
+  const XR=new Float64Array(4),XG=new Float64Array(4),XB=new Float64Array(4),XW=new Float64Array(4),XE=new Float64Array(4),YR=new Float64Array(4),YG=new Float64Array(4),YB=new Float64Array(4),YW=new Float64Array(4),YE=new Float64Array(4);
+  for(let sy=0;sy<rows;sy++)for(let sx=0;sx<cols;sx++){const i=sy*cols+sx,b=BQ[i],o16=i*16;
+   if(b<0){for(let q=0;q<16;q++)CC[o16+q]=0;continue;}
+   const lb=LL[i],R=(b>>16)&255,G=(b>>8)&255,B=b&255;
+   // combos 0..3 : (voisin -1, tiers 0) (voisin -1, tiers milieu) (voisin +1, tiers milieu) (voisin +1, tiers 2) ; seuls les tiers 0 et 2 portent le liseré
+   for(let q=0;q<4;q++){const dir=q<2?-1:1,edq=(q===0||q===3);
+    let jx=sx+dir,jy=sy+dir,r=0,g=0,bl=0,w=0,e=1,r2=0,g2=0,b2=0,w2=0,e2=1;
+    if(jx>=0&&jx<cols){const j=sy*cols+jx,c=BQ[j];if(c>=0){const d=LL[j]-lb;if(d<=0.1&&d>=-0.1){r=((c>>16)&255)*0.42;g=((c>>8)&255)*0.42;bl=(c&255)*0.42;w=0.42;}else if(d<-0.1&&edq)e=0.9;}}
+    if(jy>=0&&jy<rows){const j=jy*cols+sx,c=BQ[j];if(c>=0){const d=LL[j]-lb;if(d<=0.1&&d>=-0.1){r2=((c>>16)&255)*0.42;g2=((c>>8)&255)*0.42;b2=(c&255)*0.42;w2=0.42;}else if(d<-0.1&&edq)e2=0.9;}}
+    XR[q]=r;XG[q]=g;XB[q]=bl;XW[q]=w;XE[q]=e;YR[q]=r2;YG[q]=g2;YB[q]=b2;YW[q]=w2;YE[q]=e2;}
+   for(let qy=0;qy<4;qy++)for(let qx=0;qx<4;qx++){const wt=1+XW[qx]+YW[qy],nz=Math.min(XE[qx],YE[qy])/wt;
+    CC[o16+qy*4+qx]=(255<<24)|(((B+XB[qx]+YB[qy])*nz)<<16)|(((G+XG[qx]+YG[qy])*nz)<<8)|((R+XR[qx]+YR[qy])*nz);}}
+  for(let py=0;py<SH;py++){const sy=QS[py];if(sy>=rows)break;const rowI=sy*cols,yc=QC[py]*4,ro=py*SW;
+   for(let px=0;px<SW;px++){const sx=PS[px];if(sx>=cols)break;D32[ro+px]=CC[(rowI+sx)*16+yc+PC[px]];}}
   render.bgx.putImageData(render.bgd,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(render.bgc,0,0,cols*cwc,rows*chc);}
  // textures : 4 demi-caractères par case de surface (pas en style NET : on veut du net)
  // la matiere des surfaces : joints, assises, coutures
@@ -4825,7 +4838,7 @@ function tryBuildAt(tx,ty){
  if(carSolid(b.t)&&Math.floor(player.x)===tx&&Math.floor(player.y)===ty){toast('Tu es dessus !');return;}
  if(cars.some(c=>c.cx===tx&&c.cy===ty)){toast('Une voiture gêne');return;}
  const di=debris.findIndex(o=>o.k===k);if(di>=0){toast('Ramasse d\'abord les gravats');return;}
- under[k]=t;brot[k]=ROTK.has(bsel)?(bsel==='fence'?(brotSel&1):brotSel):0;setTile(k,b.t);if(b.cost){for(const[m,v]of Object.entries(b.cost))inv[m]-=v;}else inv[bsel]--;if(bsel==='door'&&typeof plotLockedNow==='function'&&plotLockedNow(pl.id))toast('Porte posée : ton terrain est fermé. Donne la clé à qui tu veux (touche E sur le terrain).',3600);
+ under[k]=t;brot[k]=ROTK.has(bsel)?(bsel==='fence'?(brotSel&1):brotSel):0;setTile(k,b.t);if(b.cost){for(const[m,v]of Object.entries(b.cost))inv[m]-=v;}else inv[bsel]--;if(bsel==='door'&&typeof plotLockedNow==='function'&&plotLockedNow(pl.id))toast('Porte posée : ton terrain est fermé. Donne la clé à qui tu veux (touche E sur le terrain).',3600);else if(bsel==='door'&&PLN&&PLN[pl.id]&&PLN[pl.id].nat!=='libre')toast('Pas de porte posé : l’entrée du commerce porte son enseigne et reste ouverte à tout le monde.',3400);
  if(bsel==='pool')toast('Piscine creusée ! Approche-toi et touche E pour te baigner',2600);refreshBuildBar();saveGame();
 }
 function craft(r){
@@ -6589,7 +6602,17 @@ function extraTile(x,y,k,t){
   for(let r=0;r<TH;r++){const tn=hash(x*5+1,y*4+r),jc=Math.floor(hash(x*3+7,y*4+r+9)*TW),v=(tn-0.5)*14;
    const bg=C(206+v,162+v*0.9,112+v*0.7),fg=C(176+v,130+v*0.9,84+v*0.7);
    for(let i=0;i<TW;i++){const g=hash(X+i,Y+r);put(X+i,Y+r,i===jc?'|':(r===TH-1?'_':g<0.07?'~':g<0.14?'-':' '),fg,bg);}}}
- if(t===B_DOOR){dirtArt(X,Y,x,y);bordPlancher(x,y,X,Y);murFin(x,y,X,Y,t);return;}
+ if(t===B_DOOR){dirtArt(X,Y,x,y);bordPlancher(x,y,X,Y);
+  // sur un terrain exploité, la porte devient un PAS DE PORTE : entrée ouverte à tous, avec l'enseigne du commerce
+  {const pi=plotOf[k],e=pi>=0&&typeof PLN!=='undefined'&&PLN?PLN[pi]:null,N=e&&e.nat!=='libre'?NAT[e.nat]:null;
+   if(N&&N.bg){const dc=N.dcc?C(N.dcc[0],N.dcc[1],N.dcc[2]):C(255,255,255),sb=C(14,28,16),ab={Restaurant:'RESTO','Salle de sport':'GYM','Coffee shop':'CAFE','Strip club':'STRIP',Armurerie:'ARMES',Pharmacie:'PHARM',Ferrailleur:'FERRA',Tatoueur:'TATOO',Cinéma:'CINE',Laverie:'LAVER'},lab=String(ab[N.c]||N.c).toUpperCase().slice(0,5),pad=Math.floor((5-lab.length)/2),fl=C(206,176,128);
+    // même enseigne que les commerces de la ville : cadre +===+, nom au néon, puis l'auvent [=^=^=]
+    putS(X,Y,'+=====+',dc,sb,true);
+    put(X,Y+1,'|',dc,sb,true);for(let i=0;i<5;i++)put(X+1+i,Y+1,i>=pad&&i<pad+lab.length?lab[i-pad]:' ',dc,sb,true);put(X+6,Y+1,'|',dc,sb,true);
+    putS(X,Y+2,'+=====+',dc,sb,true);
+    putS(X,Y+3,'[=^=^=]',dc,fl,false);
+    return;}}
+  murFin(x,y,X,Y,t);return;}
  if(t===B_POOL){poolArt(x,y,X,Y);return;}
  const rot=(brot[k]|0)&3;
  if(t===B_FENCE&&(rot&1)){const f=C(120,85,45);putS(X+3,Y,'+',f,KEEP);putS(X+3,Y+1,'|',f,KEEP);putS(X+3,Y+2,'|',f,KEEP);putS(X+3,Y+3,'+',f,KEEP);return;}
@@ -9888,7 +9911,7 @@ function policeTick(dt){
 //  fois dans un coin et on mesure l'encre case par case.
 // =====================================================================
 const netTexte=[];
-let NET_SX=7,NET_SY=10;                   // sous-cases par caractère : 70 par case
+let NET_SX=14,NET_SY=20;                   // sous-cases par caractère : 70 par case
 function netDef(a,b){NET_SX=a;NET_SY=b;NET_MASK.clear();NET_RECT.clear();}
 const NET_MASK=new Map();                 // caractère -> tableau de 6 booléens
 let netCv=null,netCx=null;
@@ -9975,7 +9998,7 @@ function netRide(st,wy){return st==='w'&&((wy+Math.floor(time*2.2))%5===0)?0.10:
 // une seule traversee de la grille : les joints horizontaux se fusionnent au
 // fil de la rangee, les verticaux dans un etat garde par colonne.
 function netSurfaces(cx,cols,rows,cwc,chc,BQ,LXA,LYA){
- const sh=Math.max(0.8,chc/NET_SY),sw=Math.max(0.8,cwc/NET_SX);
+ const sh=Math.max(0.8,chc/10),sw=Math.max(0.8,cwc/7);   // l'épaisseur des joints ne change pas avec la finesse des glyphes
  const S=netSurfaces;
  if(!S.vc||S.vc.length<cols){S.vc=new Int32Array(cols);S.vy=new Int32Array(cols);S.vn=new Int32Array(cols);S.st=[];}
  const vc=S.vc,vy=S.vy,vn=S.vn,ST=S.st;
@@ -11461,7 +11484,13 @@ const NAT={
  ferrailleur:{n:'Ferrailleur',c:'Ferrailleur',pm:1.0,rev:2000,slots:2,ty:'FERRAILLEUR',code:'Z',bg:[124,126,134],dc:'[#]',dcc:[200,150,90]},
  armes:{n:'Armurerie',c:'Armurerie',pm:1.6,rev:3400,slots:3,ty:'ARMES',code:'Z',bg:[82,86,70],dc:'-=-',dcc:[220,220,200]},
  pharma:{n:'Pharmacie',c:'Pharmacie',pm:1.3,rev:2500,slots:3,ty:'HOPITAL',code:'Z',bg:[230,240,236],dc:'[+]',dcc:[60,170,110]},
- garage:{n:'Garage',c:'Garage',pm:1.3,rev:2700,slots:3,ty:'GARAGE',code:'garage',bg:[150,152,160],dc:'|=|',dcc:[255,210,60]}};
+ garage:{n:'Garage',c:'Garage',pm:1.3,rev:2700,slots:3,ty:'GARAGE',code:'garage',bg:[150,152,160],dc:'|=|',dcc:[255,210,60]},
+ // commerces de l'ombre : il faut la confiance de la Mafia (au moins 3 points de relation)
+ coffee:{n:'Coffee shop',c:'Coffee shop',pm:1.6,rev:3800,slots:3,ty:'COFFEE SHOP',code:'Z',bg:[58,84,48],dc:'[~]',dcc:[120,230,100],mafia:3},
+ strip:{n:'Strip club',c:'Strip club',pm:2.2,rev:5200,slots:4,ty:'STRIP CLUB',code:'Q',bg:[48,24,52],dc:'<3',dcc:[255,42,109],mafia:3}};
+const MAFIA_MIN=3;
+const natOk=k=>!NAT[k].mafia||(typeof mafiaRel!=='undefined'&&mafiaRel>=NAT[k].mafia);
+const natLab=k=>(natOk(k)?'':'🔒 ')+NAT[k].c+(natOk(k)?'':' (Mafia '+NAT[k].mafia+' requis)');
 for(const k in NAT)if(k!=='libre')NAT[k].urb=1;
 const NAT_OLD={riz:'snack',fruit:'snack',elevage:'nouilles',poisson:'resto',parking:'garage',atelier:'brico',commerce:'seven',hotel:'motel'};
 const NAT_TAG={PLAGE:{motel:.5,bar:.5,resto:.5,snack:.3,cine:.2},PORT:{ferrailleur:.5,brico:.4,garage:.4,bar:.2},PANORAMA:{motel:.4,resto:.3,bar:.3},JUNGLE:{gym:.3,tatoo:.3,snack:.2}};
@@ -11485,10 +11514,11 @@ function plotNearOwned(){
 // ---------- achat ----------
 function plotBuyMenu(pl){
  const rows=Object.keys(NAT).map(k=>{const N=NAT[k],pr=plotPrice(pl,k);
-  return{label:(k==='libre'?'🏗 ':'')+N.c+' — '+fmtB(pr)+(N.rev?' · jusqu’à ≈ +'+plotRev(pl,k,Array.from({length:N.slots},()=>({sk:1})),0)+' ฿/sem':''),fn:()=>plotBuyNat(pl,k)};});
+  return{label:(k==='libre'?'🏗 ':'')+natLab(k)+' — '+fmtB(pr)+(N.rev?' · jusqu’à ≈ +'+plotRev(pl,k,Array.from({length:N.slots},()=>({sk:1})),0)+' ฿/sem':''),fn:()=>plotBuyNat(pl,k)};});
  showTalk('TERRAIN À VENDRE',`Parcelle ${pl.w*pl.h*4} m² · quartier <b>${pl.dist}</b>${pl.tag?' · <b>'+pl.tag+'</b>':''}<br>Choisis la <b>nature</b> du terrain : le prix dépend de l’emplacement et de la nature. Un terrain exploité rapporte chaque semaine, une fois des PNJ embauchés (salaires déduits).<br><small>En poche ${money} ฿ · en banque ${bank} ฿.</small>`,rows.concat([{label:'Pas maintenant'}]));}
 function plotBuyNat(pl,nat){
  if(ownedPlots.has(pl.id)){toast('Ce terrain est déjà à toi.');return;}
+ if(!natOk(nat)){toast('Ce commerce est réservé à ceux que la Mafia respecte : il te faut au moins '+NAT[nat].mafia+' points de MAFIA RELATION (tu en as '+mafiaRel+').',4200);return;}
  {const x=propAutre('p'+pl.id);if(x){toast('Ce terrain appartient à '+x.n+'.',2800);return;}}
  const pr=plotPrice(pl,nat);if(money+bank<pr){toast('Pas assez d’argent ('+fmtB(pr)+')');return;}
  let r=pr;const m=Math.min(money,r);money-=m;r-=m;bank-=r;
@@ -11508,7 +11538,7 @@ function plotSell(pl){
 function plotMenu(pl){
  const nat=natureOf(pl.id),N=NAT[nat],st=plotSt(pl.id),wk=Math.floor(time/DAYLEN/7);
  if(nat==='libre'){
-  const rows=Object.keys(NAT).filter(k=>k!=='libre').map(k=>{const cost=Math.round(plotPrice(pl,k)*0.35/100)*100;return{label:'Aménager : '+NAT[k].c+' — '+fmtB(cost),fn:()=>plotConvert(pl,k,cost)};});
+  const rows=Object.keys(NAT).filter(k=>k!=='libre').map(k=>{const cost=Math.round(plotPrice(pl,k)*0.35/100)*100;return{label:'Aménager : '+natLab(k)+' — '+fmtB(cost),fn:()=>plotConvert(pl,k,cost)};});
   showTalk('MON TERRAIN · libre',`Terrain libre : tu peux y construire (BÂTIR).<br>Ou l’<b>aménager</b> pour qu’il rapporte chaque semaine. <small>Tes constructions restent : tu pourras toujours bâtir sur le terrain.</small><br><small>En poche ${money} ฿ · en banque ${bank} ฿.</small>`,[{label:'🔑 Clés ('+((PLK[pl.id]||[]).length)+') · terrain '+(plotHasDoor(pl)?'fermé':'ouvert'),fn:()=>plotKeysMenu(pl)}].concat(rows).concat([{label:'💸 Vendre le terrain',fn:()=>plotSell(pl)},{label:'Fermer'}]));return;}
  const gross=plotRev(pl,nat,st,wk),wages=plotWages(st),full=plotRev(pl,nat,Array.from({length:N.slots},()=>({sk:1})),wk);
  const list=st.length?st.map(s=>`• ${s.nm} (${s.w} ฿/sem · ★${s.sk.toFixed(2)})`).join('<br>'):'<i>Personne : le terrain est à l’abandon.</i>';
@@ -11522,9 +11552,10 @@ function plotMenu(pl){
  btn.push({label:'Fermer'});
  showTalk('MON TERRAIN · '+N.c,`Emplacement : <b>${pl.dist}</b>${pl.tag?' · '+pl.tag:''}<br>Personnel (${st.length}/${N.slots}) :<br>${list}<br><br>Estimation hebdo : <b style="color:#7dff7d">+${gross} ฿</b> · salaires <b style="color:#ff9d6a">−${wages} ฿</b> = <b>${gross-wages>=0?'+':''}${gross-wages} ฿</b><br><small>Plein effectif : ≈ +${full} ฿/sem. Les revenus tombent en banque chaque semaine.</small>`,btn);}
 function plotChange(pl){
- const rows=Object.keys(NAT).filter(k=>k!==natureOf(pl.id)).map(k=>{const cost=Math.round(plotPrice(pl,k)*0.35/100)*100;return{label:NAT[k].c+' — '+fmtB(cost),fn:()=>plotConvert(pl,k,cost)};});
+ const rows=Object.keys(NAT).filter(k=>k!==natureOf(pl.id)).map(k=>{const cost=Math.round(plotPrice(pl,k)*0.35/100)*100;return{label:natLab(k)+' — '+fmtB(cost),fn:()=>plotConvert(pl,k,cost)};});
  showTalk('CHANGER DE NATURE','Le personnel est licencié et les installations changent. Frais = 35 % du prix du terrain de cette nature.<br><small>En poche '+money+' ฿ · en banque '+bank+' ฿.</small>',rows.concat([{label:'Retour',fn:()=>setTimeout(()=>plotMenu(pl),60)}]));}
 function plotConvert(pl,nat,cost){
+ if(!natOk(nat)){toast('Ce commerce est réservé à ceux que la Mafia respecte : il te faut au moins '+NAT[nat].mafia+' points de MAFIA RELATION (tu en as '+mafiaRel+').',4200);return;}
  if(money+bank<cost){toast('Pas assez d’argent ('+fmtB(cost)+')');return;}
  let r=cost;const m=Math.min(money,r);money-=m;r-=m;bank-=r;
  PLN[pl.id]={nat,staff:[],nw:0,nt:0};plotLabels();try{refreshAtlas();}catch(e){}
@@ -11549,14 +11580,14 @@ function plotsTick(dt){
 // ---------- décor des terrains exploités (dessiné dans la tuile) ----------
 // la caisse : à sa place par défaut, ou là où le joueur l'a posée ; toujours sur une case encore libre du terrain
 function caisseOf(pl){
- const e=PLN&&PLN[pl.id],ok=(x,y)=>x>=pl.x&&x<pl.x+pl.w&&y>=pl.y&&y<pl.y+pl.h&&plotOf[y*W+x]===pl.id&&tile[y*W+x]===FREE&&!roofSet.has(y*W+x);
+ const e=PLN&&PLN[pl.id],ok=(x,y)=>x>=pl.x&&x<pl.x+pl.w&&y>=pl.y&&y<pl.y+pl.h&&plotOf[y*W+x]===pl.id&&tile[y*W+x]===FREE;   // la caisse peut se trouver sous un toit de tôle
  if(e&&e.cx!=null&&ok(e.cx,e.cy))return{x:e.cx,y:e.cy};
  const d={x:pl.x+Math.floor(pl.w/2),y:pl.y+pl.h-2};if(ok(d.x,d.y))return d;
  for(let y=pl.y+pl.h-1;y>=pl.y;y--)for(let x=pl.x;x<pl.x+pl.w;x++)if(ok(x,y))return{x,y};
  return d;}
 function caisseDeplacer(pl){
  const x=Math.floor(player.x),y=Math.floor(player.y),k=y*W+x;
- if(plotOf[k]!==pl.id||tile[k]!==FREE||roofSet.has(k)){toast('Tiens-toi sur une case libre de ton terrain, puis touche E.',3200);return;}
+ if(plotOf[k]!==pl.id||tile[k]!==FREE){toast('Tiens-toi sur une case libre de ton terrain, puis touche E.',3200);return;}
  PLN[pl.id].cx=x;PLN[pl.id].cy=y;try{refreshAtlas();}catch(e){}toast('Caisse déplacée ici.',2200);sfx('coin');saveGame();}
 function plotCaisseNear(){
  if(!PLN)return null;const px=player.x,py=player.y;
