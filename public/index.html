@@ -2381,7 +2381,9 @@ window.__put=(...a)=>put(...a);window.__putS=(...a)=>putS(...a);
 let PUTDY=0;
 let TXTMODE=0;   // mis a 1 le temps d'ecrire un nom : ces cases gardent leurs lettres
 var WT=0,PUTCAP=null;
-function put(wx,wy,ch,fg,bg,em){if(PUTCAP){PUTCAP.push([wx,wy,ch,fg,bg,em]);return;}if(WT!==0){fg=wtf(fg);if(bg!==KEEP&&bg!==undefined)bg=wtf(bg);}wy+=PUTDY;if(OVL){OVL.push([wx,wy,ch,fg,bg,em]);const sx=wx-ox,sy=wy-oy;if(sx>=0&&sy>=0&&sx<cols&&sy<rows&&ch!==' ')chB[sy*cols+sx]=' ';return;}const sx=wx-ox,sy=wy-oy;if(sx<0||sy<0||sx>=cols||sy>=rows)return;const i=sy*cols+sx;chB[i]=ch;fgB[i]=fg;txB[i]=TXTMODE;if(bg!==KEEP&&bg!==undefined){bgB[i]=bg;upB[i]=ELEV;}if(em)emB[i]=1;else if(bg!==KEEP&&bg!==undefined)emB[i]=0;}
+var PAINTC=-1;
+function paintMix(c){if(c<0)return c;const r=(c>>16)&255,g=(c>>8)&255,b=c&255,l=(r*0.3+g*0.59+b*0.11)/255,k=0.5+0.55*l;return C(Math.min(255,((PAINTC>>16)&255)*k)|0,Math.min(255,((PAINTC>>8)&255)*k)|0,Math.min(255,(PAINTC&255)*k)|0);}
+function put(wx,wy,ch,fg,bg,em){if(PAINTC>=0){if(fg>=0)fg=paintMix(fg)&0xFFFFFF;if(bg!==KEEP&&bg!==undefined&&bg>=0)bg=paintMix(bg);}if(PUTCAP){PUTCAP.push([wx,wy,ch,fg,bg,em]);return;}if(WT!==0){fg=wtf(fg);if(bg!==KEEP&&bg!==undefined)bg=wtf(bg);}wy+=PUTDY;if(OVL){OVL.push([wx,wy,ch,fg,bg,em]);const sx=wx-ox,sy=wy-oy;if(sx>=0&&sy>=0&&sx<cols&&sy<rows&&ch!==' ')chB[sy*cols+sx]=' ';return;}const sx=wx-ox,sy=wy-oy;if(sx<0||sy<0||sx>=cols||sy>=rows)return;const i=sy*cols+sx;chB[i]=ch;fgB[i]=fg;txB[i]=TXTMODE;if(bg!==KEEP&&bg!==undefined){bgB[i]=bg;upB[i]=ELEV;}if(em)emB[i]=1;else if(bg!==KEEP&&bg!==undefined)emB[i]=0;}
 function putS(wx,wy,s,fg,bg,em){for(let i=0;i<s.length;i++)put(wx+i,wy,s[i],fg,bg,em);}
 // un mot qu'il faut pouvoir lire : ces cases gardent leurs lettres, meme en style NET
 function putMot(wx,wy,s,fg,bg,em){TXTMODE=1;putS(wx,wy,s,fg,bg,em);TXTMODE=0;}
@@ -4746,6 +4748,11 @@ const BLD={
 const BLD_BY_T={};for(const k in BLD)BLD_BY_T[BLD[k].t]=k;
 // orientation des objets posés : 0..3 (miroirs / 90° pour clôture et garage) ; clôture = 2 états
 const brot=new Uint8Array(W*H);let brotSel=0,rotMode=false;
+// peinture : couleur du sol et des murs posés (0 = couleur d'origine)
+const paintK=new Uint8Array(W*H);let paintMode=false,paintSel=1;
+const PEINT=[null,['Blanc',250,248,240],['Crème',236,218,176],['Gris',150,154,162],['Anthracite',62,64,72],['Rouge brique',178,64,52],['Rose',236,140,170],['Orange',236,134,56],['Jaune',240,206,70],['Vert',84,160,86],['Turquoise',64,176,176],['Bleu',70,110,200],['Violet',130,84,176],['Brun',120,80,48]];
+const PAINTABLE=new Set([B_FLOOR,B_BRICK,B_WOOD,B_DOOR]);
+function paintCycle(){paintSel=paintSel%(PEINT.length-1)+1;toast('Peinture : '+PEINT[paintSel][0],1600);refreshBuildBar();}
 const ROTK=new Set(['commode','altar','massage','spirit','lamp','plant','table','sofa','bed','kitchen','tv','shower','garage','fence']);
 function buildRotSel(){brotSel=(brotSel+1)%4;toast('Orientation de la prochaine pose : '+(brotSel+1)+'/4 (clôture : '+(brotSel&1?'verticale':'horizontale')+')',2200);refreshBuildBar();}
 const FURN=new Set([B_COMMODE,B_ALTAR,B_MASSAGE,B_SPIRIT,B_SOFA,B_TABLE,B_LAMP,B_BED,B_PLANT,B_SHOWER,B_KITCHEN,B_TV,B_GAR,B_ARC,B_WASH,B_TATC,B_BARC,B_GYMW,B_SEATC]);
@@ -4823,12 +4830,13 @@ function tryBuildAt(tx,ty){
   {const x=propAutre('p'+pl.id);if(x){toast('Terrain privé : il appartient à '+x.n+'.',2800);return;}}
   plotBuyMenu(pl);return;}
  if(PLN&&PLN[pl.id]&&PLN[pl.id].nat!=='libre'&&!demolish&&typeof caisseOf==='function'){const cs=caisseOf(pl);if(cs&&cs.x===tx&&cs.y===ty){toast('C’est l’emplacement de la caisse : déplace-la d’abord (touche E sur le terrain).',3000);return;}}
+ if(paintMode&&!demolish){const base=FURN.has(t)?0:t;if(!PAINTABLE.has(base)){toast('Peins un plancher, un mur ou une porte',2200);return;}paintK[k]=paintSel;setTile(k,t);saveGame();toast('Peint : '+PEINT[paintSel][0],1200);return;}
  if(rotMode&&!demolish){const key=BLD_BY_T[t];if(key&&ROTK.has(key)){brot[k]=((brot[k]|0)+1)%(key==='fence'?2:4);setTile(k,t);saveGame();toast('Objet tourné',1200);}else toast('Touche un meuble, une clôture ou un garage pour le tourner',2200);return;}
  if(demolish){
   if(roofSet.has(k)){const g=roofG.has(k)?roofG.get(k):k;const del=[k];for(const[a,b]of roofG)if(b===g&&a!==k)del.push(a);
    for(const a of del){roofSet.delete(a);roofG.delete(a);}roofVer++;inv.roof=(inv.roof||0)+1;toast('Démoli : toit récupéré');saveGame();refreshBuildBar();return;}
   const key=BLD_BY_T[t];if(!key){toast('Rien à démolir ici');return;}
-  if(BLD[key].cost){for(const[m,v]of Object.entries(BLD[key].cost))inv[m]=(inv[m]||0)+v;}else inv[key]=(inv[key]||0)+1;brot[k]=0;setTile(k,FURN.has(t)?(under[k]||FREE):FREE);toast('Démoli : '+BLD[key].n+' récupéré');saveGame();refreshBuildBar();return;}
+  if(BLD[key].cost){for(const[m,v]of Object.entries(BLD[key].cost))inv[m]=(inv[m]||0)+v;}else inv[key]=(inv[key]||0)+1;brot[k]=0;paintK[k]=0;setTile(k,FURN.has(t)?(under[k]||FREE):FREE);toast('Démoli : '+BLD[key].n+' récupéré');saveGame();refreshBuildBar();return;}
  const b=BLD[bsel];
  if(b.cost?!Object.entries(b.cost).every(([m,v])=>(inv[m]||0)>=v):!(inv[bsel]>0)){toast(b.cost?'Il faut 3 pierres par dalle de trottoir':'Plus de '+b.n.toLowerCase()+' : fabrique-en à l\'ATELIER');return;}
  if(bsel==='roof'){
@@ -4869,10 +4877,10 @@ function refreshBuildBar(){
  const bar=$('buildBar');if(!buildMode){bar.style.display='none';return;}bar.style.display='flex';
  let h=`<div class="bmat">${matsLine()}</div>`;
  for(const k in BLD){const n=BLD[k].cost?Math.floor((inv.pierre||0)/BLD[k].cost.pierre):(inv[k]||0);h+=`<div class="slot${!demolish&&bsel===k?' sel':''}${n?'':' zero'}" data-k="${k}"><span class="ch">${BLD[k].ico}</span>${BLD[k].n} ×${n}</div>`;}
- h+=`<div class="slot${rotMode?' sel':''}" data-k="__rot"><span class="ch" style="color:#7dd3ff">↻</span>Tourner</div><div class="slot" data-k="__ori"><span class="ch" style="color:#7dd3ff">${brotSel+1}/4</span>Orientation</div>`;
+ h+=`<div class="slot${rotMode?' sel':''}" data-k="__rot"><span class="ch" style="color:#7dd3ff">↻</span>Tourner</div><div class="slot${paintMode?' sel':''}" data-k="__paint"><span class="ch" style="color:#ff9ad5">🎨</span>Peindre</div><div class="slot" data-k="__pcol"><span class="ch" style="background:rgb(${PEINT[paintSel][1]},${PEINT[paintSel][2]},${PEINT[paintSel][3]});color:transparent;border-radius:3px">██</span>${PEINT[paintSel][0]}</div><div class="slot" data-k="__ori"><span class="ch" style="color:#7dd3ff">${brotSel+1}/4</span>Orientation</div>`;
  h+=`<div class="slot${demolish?' sel':''}" data-k="__dem"><span class="ch" style="color:#f66">[X]</span>Démolir</div><div class="slot" data-k="__craft"><span class="ch" style="color:#ffd27a">/&gt;</span>Atelier</div>`;
  bar.innerHTML=h;
- bar.querySelectorAll('.slot').forEach(el=>el.onclick=()=>{const k=el.dataset.k;if(k==='__dem'){demolish=!demolish;rotMode=false;}else if(k==='__rot'){rotMode=!rotMode;if(rotMode)demolish=false;}else if(k==='__ori'){buildRotSel();return;}else if(k==='__craft'){togglePanel('craftPanel');return;}else{bsel=k;demolish=false;rotMode=false;}refreshBuildBar();});
+ bar.querySelectorAll('.slot').forEach(el=>el.onclick=()=>{const k=el.dataset.k;if(k==='__dem'){demolish=!demolish;rotMode=false;paintMode=false;}else if(k==='__paint'){paintMode=!paintMode;if(paintMode){demolish=false;rotMode=false;}}else if(k==='__pcol'){paintCycle();return;}else if(k==='__rot'){rotMode=!rotMode;if(rotMode){demolish=false;paintMode=false;}}else if(k==='__ori'){buildRotSel();return;}else if(k==='__craft'){togglePanel('craftPanel');return;}else{bsel=k;demolish=false;rotMode=false;paintMode=false;}refreshBuildBar();});
 }
 function toggleBuild(){buildMode=!buildMode;$('buildBtn').classList.toggle('hl',buildMode);refreshBuildBar();
  if(buildMode)toast('Mode construction : touche un TERRAIN LIBRE proche (à acheter avant de bâtir)');}
@@ -6601,6 +6609,10 @@ function updateWorld2(dt){
 function dirtArt(X,Y,x,y){const j=hash(x,y)-0.5,bg=C(176+j*2,146+j*2,104+j*2);
  for(let r=0;r<TH;r++)for(let i=0;i<TW;i++){const v=hash(X+i,Y+r);put(X+i,Y+r,v<0.3?'.':v<0.45?',':v<0.55?':':v<0.6?"'":v<0.63?'"':'`',v>=0.6&&v<0.63?C(90,140,60):C(140,110,75),bg);}}
 function extraTile(x,y,k,t){
+ const base0=FURN.has(t)?0:t,pk=paintK[k];
+ if(pk&&PAINTABLE.has(base0)){PAINTC=C(PEINT[pk][1],PEINT[pk][2],PEINT[pk][3]);try{extraTile0(x,y,k,t);}finally{PAINTC=-1;}return;}
+ extraTile0(x,y,k,t);}
+function extraTile0(x,y,k,t){
  const X=x*TW,Y=y*TH;const base=FURN.has(t)?(under[k]||FREE):t;
  if(base===FREE||t===B_FENCE)dirtArt(X,Y,x,y);
  if(base===B_FLOOR){ // parquet : une latte par rangée, teinte variable, un joint décalé
@@ -6790,12 +6802,12 @@ function drawNPCs(inV){
 // ---------------- sauvegarde ----------------
 var NOSAVE=false;
 function saveGame(){if(NOSAVE)return;
- try{const b=[];for(const k of freeTiles){const t=tile[k];if(BLD_BY_T[t])b.push([k,t,under[k],brot[k]|0]);}
+ try{const b=[];for(const k of freeTiles){const t=tile[k];if(BLD_BY_T[t])b.push([k,t,under[k],brot[k]|0,paintK[k]|0]);}
   const _sv=JSON.stringify(extraSave({W,money,jobs:jobsDone,inv,b,pl:[...ownedPlots],rf:[...roofSet],rg:[...roofG],nprog:npcs.map(n=>n.prog),has:player.has,ammo:player.ammo,stash:STASH,dol:DOLF|0,vest:player.vest|0}));localStorage.setItem(KEY,_sv);if(typeof cloudDirty==='function')cloudDirty(_sv);}catch(e){}
 }
 (function loadGame(){
  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s)return;
-  if(s.inv)inv=Object.assign(inv,s.inv);if(s.b)for(let[k,t,u,rr]of s.b){const oW=s.W||226;if(oW!==W)k=migK(k,oW);if(tile[k]===FREE||tile[k]===B_FLOOR){under[k]=u||FREE;tile[k]=t;brot[k]=rr&3;paintTileMap(k%W,(k/W)|0);if(plotOf[k]>=0)ownedPlots.add(plotOf[k]);}}
+  if(s.inv)inv=Object.assign(inv,s.inv);if(s.b)for(let[k,t,u,rr,pp]of s.b){const oW=s.W||226;if(oW!==W)k=migK(k,oW);if(tile[k]===FREE||tile[k]===B_FLOOR){under[k]=u||FREE;tile[k]=t;brot[k]=rr&3;paintK[k]=pp|0;paintTileMap(k%W,(k/W)|0);if(plotOf[k]>=0)ownedPlots.add(plotOf[k]);}}
   if(Array.isArray(s.pl))s.pl.forEach(i=>{if(plots[i])ownedPlots.add(i);});
   if(Array.isArray(s.rf)){const oW=s.W||226;for(let k of s.rf){if(oW!==W)k=migK(k,oW);if(plotOf[k]>=0)roofSet.add(k);}if(Array.isArray(s.rg))for(let[a,b]of s.rg){if(oW!==W){a=migK(a,oW);b=migK(b,oW);}if(roofSet.has(a))roofG.set(a,b);}roofVer++;}
   plotLabels();
