@@ -5070,7 +5070,7 @@ let stepT=0;
 function engineTick(t,dt){if(!ENG)return;
  // circulation : le ronronnement de la voiture la plus proche (plus fort et plus aigu quand elle roule vite, grave quand elle s'éloigne)
  {let bd=99,bs=0;if(!inside&&typeof cars!=='undefined')for(const c of cars){if(c===player.car||c.off||c.boat)continue;const d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;bs=Math.abs(c.speed||0);}}
-  const near=bd<16?(1-bd/16):0;ENG.tg.gain.setTargetAtTime(MUTE?0:near*near*0.03,t,0.15);ENG.to.frequency.setTargetAtTime(48+bs*8,t,0.2);ENG.tf.frequency.setTargetAtTime(240+near*260,t,0.2);}
+  const near=bd<16?(1-bd/16):0;ENG.tg.gain.setTargetAtTime(MUTE?0:near*near*0.0285,t,0.15);ENG.to.frequency.setTargetAtTime(48+bs*8,t,0.2);ENG.tf.frequency.setTargetAtTime(240+near*260,t,0.2);}
  const v=player.car||(player.bike&&player.bike.moto?player.bike:null);
  const on=!MUTE&&v&&!v.off&&!inside;
  if(!on){engG.gain.setTargetAtTime(0,t,0.12);ENG.ng.gain.setTargetAtTime(0,t,0.1);ENG.sh=0;return;}
@@ -5089,8 +5089,8 @@ function engineTick(t,dt){if(!ENG)return;
  engO.type=tuk||moto?'square':'sawtooth';
  const fl=1+Math.sin(ENG.fl)*0.004+(Math.random()-0.5)*0.003;engO.frequency.setTargetAtTime(f*fl,t,0.05);ENG.o2.frequency.setTargetAtTime(f*2.003,t,0.05);ENG.o3.frequency.setTargetAtTime(f*0.5,t,0.05);
  ENG.g2.gain.setTargetAtTime(0.1+r*(sport?0.5:0.3),t,0.1);
- ENG.lp.frequency.setTargetAtTime((boat?260:360)+r*(sport?2200:moto?1900:1500),t,0.06);
- const vol=((boat?0.075:tuk?0.06:moto?0.07:0.085)+r*(sport?0.065:0.05))*0.55;
+ ENG.lp.frequency.setTargetAtTime(((boat?260:360)+r*(sport?2200:moto?1900:1500))*0.9,t,0.06);
+ const vol=((boat?0.075:tuk?0.06:moto?0.07:0.085)+r*(sport?0.065:0.05))*0.55*0.95;
  engG.gain.setTargetAtTime(vol,t,0.07);
  {const hd=v.heading!=null?v.heading:(v.dir!=null?v.dir:0),dh=ENG.ph==null?0:Math.abs(Math.atan2(Math.sin(hd-ENG.ph),Math.cos(hd-ENG.ph)))/Math.max(dt,0.001);ENG.ph=hd;
   }
@@ -8643,7 +8643,13 @@ const ITEMS={
 for(const k in ITEMS){const it=ITEMS[k];if(it.heal&&k!=='trousse'&&k!=='medkit'){it.faim=it.heal;delete it.heal;}}
 // capacité de l'inventaire humain : poids total et taille d'une pile
 const BAGCAP=30,STACKMAX=30;var ADDFAIL=false;
-const itemW=id=>{if(String(id).slice(0,2)==='m:')return 0.3;const it=ITEMS[id];return it&&it.w!=null?it.w:0.5;};
+// poids selon la nature : nourriture, boissons, tabac, joints, briquet = légers ; essence, armes = moyens ; matériaux = lourds
+const MATW={bois:2,fer:3,pierre:4};
+const itemW=id=>{id=String(id);if(id.slice(0,2)==='m:')return MATW[id.slice(2)]||3;if(id.slice(0,2)==='w:')return 1.5;
+ const it=ITEMS[id];if(!it)return 0.5;if(it.w!=null)return it.w;
+ if(id==='essence'||it.arson&&id!=='briquet')return 1.5;if(id==='briquet')return 0.1;
+ if(it.drug||it.smoke)return 0.05;if(id==='trousse'||id==='medkit')return 0.4;
+ if(it.faim||it.heal||it.hyg)return 0.2;return 0.5;};
 function bagWeight(b){b=b||bag;let s=0;for(const k in b)s+=(b[k]||0)*itemW(k);return s;}
 function bagSnap(){return Object.assign({},bag);}
 function bagRestore(s){for(const k in bag)delete bag[k];Object.assign(bag,s);}
@@ -8688,10 +8694,31 @@ function storeVehicle(){
  else if(n.kind==='car')cars.splice(cars.indexOf(n.c),1);else bikes.splice(bikes.indexOf(n.b),1);
  toast((n.type==='car'?'Voiture':'Vélo')+' rangé dans l\'inventaire');save();if($('invPanel').classList.contains('open'))renderInv();
 }
+// garage de construction : comme celui des maisons, le véhicule reste garé dessus, visible, hors de l'inventaire
+function garerGarage(){
+ if(inside){toast('Sors d\'abord du bâtiment');return;}
+ const n=ownedNearby();if(!n){toast('Aucun véhicule à côté');return;}
+ const v=n.kind==='cur'?n.v:n.kind==='car'?n.c:n.b;
+ if(!v.owned){toast(n.type==='car'?'Véhicule volé : passe d\'abord au GARAGE pour le maquiller (150 ฿)':'Vélo volé : passe au GARAGE pour le maquiller (50 ฿)',2800);return;}
+ if(n.type==='car'&&(v.hp??100)<=0){toast('Une épave ne se range pas');return;}
+ const px=Math.floor(player.x),py=Math.floor(player.y);let best=null,bd=1e9;
+ for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=px+dx,y=py+dy;if(!inB(x,y)||tile[y*W+x]!==B_GAR)continue;
+  if(cars.some(c=>c!==v&&Math.floor(c.cx)===x&&Math.floor(c.cy)===y)||bikes.some(b=>b!==v&&Math.floor(b.x)===x&&Math.floor(b.y)===y))continue;
+  const d=dx*dx+dy*dy;if(d<bd){bd=d;best={x,y};}}
+ if(!best){toast('Place un garage (mode construction) à côté, libre de tout véhicule.',3200);return;}
+ if(n.type==='car'){
+  if(n.kind==='cur'){const car=player.car,h=Math.round(car.heading/(Math.PI/2)),dir=((h+1)%4+4)%4;
+   const nc=addCar('parked',best.x,best.y,dir,car.color);nc.hp=car.hp;nc.copLook=car.cop;nc.taxi=car.taxi;nc.tuk=car.tuk;nc.owned=car.owned;nc.sport=car.sport;nc.pick=car.pick;nc.tr=car.tr;
+   marquerStat(nc,best.x,best.y);player.car=null;}
+  else{v.cx=v.nx=best.x;v.cy=v.ny=best.y;v.t=0;v.moving=false;marquerStat(v,best.x,best.y);}}
+ else{
+  if(n.kind==='cur'){const b=player.bike;bikes.push({x:best.x+0.5,y:best.y+0.5,color:b.color,moto:!!b.moto,owned:!!b.owned,mine:1});player.bike=null;}
+  else{v.x=best.x+0.5;v.y=best.y+0.5;v.mine=1;}}
+ toast((n.type==='car'?'Voiture':'Moto / vélo')+' garé sur ton garage : il reste là, visible.',2600);save();closePanels();}
 function garageMenu(){
- const items=[['🚗 Ranger le véhicule à côté',()=>storeVehicle()]];
+ const items=[['🚗 Garer le véhicule sur le garage',()=>garerGarage()]];
  vinv.forEach((v,i)=>items.push(['↗ Sortir : '+(v.type==='car'?(v.sport?'voiture de sport':v.tuk?'tuk-tuk':v.taxi?'taxi':'voiture'):v.moto?'moto':'vélo'),()=>takeOutVehicle(i)]));
- menu('TON GARAGE','Véhicules rangés : <b>'+vinv.length+'</b> / '+VMAX+'.<br><small>Gare ton véhicule juste à côté, puis range-le ici.</small>',items);}
+ menu('TON GARAGE',(vinv.length?'Anciens véhicules rangés : <b>'+vinv.length+'</b> / '+VMAX+'.<br>':'')+'<small>Approche ton véhicule du garage : il reste garé dessus, visible.</small>',items);}
 function takeOutVehicle(i){
  if(inside||player.car||player.bike||player.ride){toast(inside?'Sors d\'abord du bâtiment':'Descends d\'abord de ton véhicule');return;}
  const v=vinv[i];if(!v)return;
@@ -10109,6 +10136,7 @@ function parkAt(x,y){const k=y*W+x;for(let i=0;i<PARKS.length;i++)if(PARKS[i].se
 // renvoie le lieu du stationnement pour une case donnée
 function lieuStat(x,y){
  const g=garageAt(x,y);if(g)return{ou:'maison',i:g.i};
+ if(inB(x,y)&&tile[y*W+x]===B_GAR)return{ou:'maison',i:-1};
  const p=parkAt(x,y);if(p>=0)return{ou:'parking',p};
  return{ou:'rue'};}
 // marque une voiture du monde selon l'endroit où on vient de la laisser
