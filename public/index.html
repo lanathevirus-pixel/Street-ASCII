@@ -409,7 +409,7 @@ const profDeb=()=>{if(PROF.on)_pt=performance.now();};
 const profFin=k=>{if(!PROF.on)return;const d=performance.now()-_pt;PROF.t[k]=(PROF.t[k]||0)+d;_pt=performance.now();};
 const profImage=()=>{if(PROF.on)PROF.n++;};
 const PX=18,PY=14,RWD=4,SCX=PX/16,SCY=PY/12,NB0=14,NB=18,W0=PX*NB+2,OXB=10,EXB=12,OYB=10,OX=OXB*PX,OY=OYB*PY,W=OX+W0+EXB*PX,CITYH0=PY*NB+2,CITYH=OY+CITYH0,BEACH=6,SEA=305,H=CITYH+BEACH+SEA,HL=CITYH0+BEACH+SEA,KEY='street-ascii-v2';
-const ROAD=1,SIDE=2,WALL=3,ROOF=4,ALLEY=5,GRASS=6,TREE=7,PATH=8,LOT=9,FOUNT=10,GARAGE=11,CROSS=12,FREE=13,B_BRICK=14,B_WOOD=15,B_FENCE=16,B_FLOOR=17,B_DOOR=18,B_LAMP=19,B_BED=20,B_PLANT=21,WATER=22,SAND=23,DOCK=24,B_SHOWER=25,B_KITCHEN=26,B_TV=27,B_GAR=28,B_POOL=29,B_SOFA=30,B_TABLE=31,B_SPIRIT=32,B_ALTAR=33,B_MASSAGE=34,B_COMMODE=35;
+const ROAD=1,SIDE=2,WALL=3,ROOF=4,ALLEY=5,GRASS=6,TREE=7,PATH=8,LOT=9,FOUNT=10,GARAGE=11,CROSS=12,FREE=13,B_BRICK=14,B_WOOD=15,B_FENCE=16,B_FLOOR=17,B_DOOR=18,B_LAMP=19,B_BED=20,B_PLANT=21,WATER=22,SAND=23,DOCK=24,B_SHOWER=25,B_KITCHEN=26,B_TV=27,B_GAR=28,B_POOL=29,B_SOFA=30,B_TABLE=31,B_SPIRIT=32,B_ALTAR=33,B_MASSAGE=34,B_COMMODE=35,B_ARC=36,B_WASH=37,B_TATC=38,B_BARC=39,B_GYMW=40,B_SEATC=41;
 const DX=[0,1,0,-1],DY=[-1,0,1,0],GLYPH=['^','>','v','<'];
 // coefficient global de vitesse (pietons, PNJ, voitures, motos, bus, bateaux, taxis)
 const SPDK=0.8;
@@ -4739,6 +4739,7 @@ const BLD={
  shower:{t:B_SHOWER,n:'Douche',ico:'~|~'},kitchen:{t:B_KITCHEN,n:'Cuisine',ico:'[o]'},tv:{t:B_TV,n:'Télé',ico:'[T]'},garage:{t:B_GAR,n:'Garage',ico:'|=|'},
  pool:{t:B_POOL,n:'Piscine',ico:'~~~'},
  sofa:{t:B_SOFA,n:'Canapé',ico:'[=]'},table:{t:B_TABLE,n:'Table',ico:'T-T'},spirit:{t:B_SPIRIT,n:'Maison des esprits',ico:'[A]'},altar:{t:B_ALTAR,n:'Autel de prière',ico:'_Ω_'},massage:{t:B_MASSAGE,n:'Natte de massage',ico:'[~]'},commode:{t:B_COMMODE,n:'Coffre',ico:'[≡]'},
+ arcade:{t:B_ARC,n:'Borne d’arcade',ico:'[A]'},wash:{t:B_WASH,n:'Machine à laver',ico:'(M)'},tatc:{t:B_TATC,n:'Fauteuil de tatoueur',ico:'[T]'},barc:{t:B_BARC,n:'Comptoir de bar',ico:'[Y]'},gymw:{t:B_GYMW,n:'Appareil de muscu',ico:'o-o'},seatc:{t:B_SEATC,n:'Siège de cinéma',ico:'h h'},
  sidewalk:{t:SIDE,n:'Trottoir (3 pierres)',ico:'[_]',cost:{pierre:3}},
  roof:{t:-1,n:'Toit en tôle (2×2)',ico:'/\\/'},
 };
@@ -4747,7 +4748,7 @@ const BLD_BY_T={};for(const k in BLD)BLD_BY_T[BLD[k].t]=k;
 const brot=new Uint8Array(W*H);let brotSel=0,rotMode=false;
 const ROTK=new Set(['commode','altar','massage','spirit','lamp','plant','table','sofa','bed','kitchen','tv','shower','garage','fence']);
 function buildRotSel(){brotSel=(brotSel+1)%4;toast('Orientation de la prochaine pose : '+(brotSel+1)+'/4 (clôture : '+(brotSel&1?'verticale':'horizontale')+')',2200);refreshBuildBar();}
-const FURN=new Set([B_COMMODE,B_ALTAR,B_MASSAGE,B_SPIRIT,B_SOFA,B_TABLE,B_LAMP,B_BED,B_PLANT,B_SHOWER,B_KITCHEN,B_TV,B_GAR]);
+const FURN=new Set([B_COMMODE,B_ALTAR,B_MASSAGE,B_SPIRIT,B_SOFA,B_TABLE,B_LAMP,B_BED,B_PLANT,B_SHOWER,B_KITCHEN,B_TV,B_GAR,B_ARC,B_WASH,B_TATC,B_BARC,B_GYMW,B_SEATC]);
 const MATS={bois:'Bois',fer:'Ferraille',pierre:'Pierre'};
 const RECIPES=[
  {out:'wood',n:1,cost:{bois:2}},{out:'brick',n:1,cost:{pierre:2}},{out:'fence',n:2,cost:{bois:1}},
@@ -4755,6 +4756,8 @@ const RECIPES=[
  {out:'bed',n:1,cost:{bois:3,pierre:1}},{out:'plant',n:1,cost:{bois:1}},
  {out:'shower',n:1,cost:{fer:2,pierre:1}},{out:'kitchen',n:1,cost:{fer:2,pierre:2,bois:1}},{out:'tv',n:1,cost:{fer:3,bois:1}},{out:'garage',n:1,cost:{fer:3,bois:2,pierre:2}},
  {out:'sofa',n:1,cost:{bois:3,fer:1}},{out:'table',n:1,cost:{bois:2}},{out:'altar',n:1,cost:{bois:3,pierre:1,fer:1},label:'1 × Autel de prière <span style="color:#888">_Ω_</span>'},{out:'commode',n:1,cost:{bois:3,fer:1},label:'1 × Coffre (rangement) <span style="color:#888">[≡]</span>'},{out:'massage',n:1,cost:{bois:2,pierre:1},label:'1 × Natte de massage <span style="color:#888">[~]</span>'},{out:'spirit',n:1,cost:{bois:2,pierre:2,fer:1},label:'1 × Maison des esprits <span style="color:#888">[A]</span>'},
+ {out:'arcade',n:1,cost:{fer:3,bois:1},label:'1 × Borne d’arcade <span style="color:#888">[A]</span>'},{out:'wash',n:1,cost:{fer:3,pierre:1},label:'1 × Machine à laver <span style="color:#888">(M)</span>'},{out:'tatc',n:1,cost:{bois:2,fer:2},label:'1 × Fauteuil de tatoueur <span style="color:#888">[T]</span>'},
+ {out:'barc',n:1,cost:{bois:3,pierre:1},label:'1 × Comptoir de bar <span style="color:#888">[Y]</span>'},{out:'gymw',n:1,cost:{fer:3,bois:1},label:'1 × Appareil de muscu <span style="color:#888">o-o</span>'},{out:'seatc',n:1,cost:{bois:2,fer:1},label:'1 × Siège de cinéma <span style="color:#888">h h</span>'},
  {out:'roof',n:2,cost:{fer:2}},
  {out:'pool',n:1,cost:{pierre:4,fer:1},label:'1 × Piscine (à creuser) <span style="color:#888">~~~</span>'},
  {out:'ammo',n:10,cost:{fer:2},label:'10 balles de pistolet'},
@@ -6545,6 +6548,8 @@ function nearInteract(){
  {const c=nearTaxi();if(c)return{t:'taxi',c,label:'TAXI'};}
  const tx=Math.floor(player.x),ty=Math.floor(player.y);
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=tx+dx,y=ty+dy;if(!inB(x,y))continue;const k=y*W+x,t=tile[k];
+  {const po=(typeof plotObjAt==='function')?plotObjAt(k,t):null;if(po)return po;}
+  if(t===B_ARC||t===B_WASH||t===B_TATC||t===B_BARC||t===B_GYMW||t===B_SEATC)return{t:'bdeco',label:'EXAMINER'};
   if(t===B_BED)return{t:'bed',label:'DORMIR'};
   if(t===B_SHOWER)return{t:'bshower',label:'SE DOUCHER'};
   if(t===B_KITCHEN)return{t:'bkitchen',label:'CUISINER'};
@@ -6566,7 +6571,7 @@ function nearInteract(){
 function doInteract(it){
  if(it.t==='leavepax'){paxExit();return;}
   if(it.t==='stoptaxi'){endTaxiRide(false);return;}
- if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotshop'){plotShop(it.pl);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
+ if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotshop'){plotShop(it.pl);return;}if(it.t==='plotobj'){plotShop(it.pl,true);return;}if(it.t==='bdeco'){toast('Il faut que ce soit sur un terrain exploité, avec du personnel, pour que ça serve.',3000);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
  if(it.t==='pet'){petAnimal(it.a);return;}
  if(it.t==='shrine'){spiritMenu(0,it.key);return;}
  if(it.t==='enter'){enterBuilding(it.d);return;}
@@ -6680,6 +6685,12 @@ function builtArt(t,X,Y){
   case B_ALTAR:{const o=C(230,176,52);putS(X+2,Y,'_Ω_',o,KEEP);putS(X+1,Y+1,'|(Y)|',C(240,200,90),C(120,40,34));putS(X,Y+2,'=======',C(120,80,50),KEEP);putS(X+1,Y+3,'|   |',C(90,60,40),KEEP);break;}
   case B_COMMODE:{const w=C(150,108,66),d=C(96,64,38);putS(X,Y,'.=====.',d,KEEP);for(const r of[1,2])putS(X,Y+r,'|[o~o]|'.slice(0,7),C(240,210,150),w);putS(X,Y+3,"'=====\'",d,KEEP);break;}
   case B_MASSAGE:{putS(X,Y,'.-----.',C(90,60,40),KEEP);putS(X,Y+1,'|~~~~~|',C(255,236,200),C(176,120,70));putS(X,Y+2,'|~~~~~|',C(255,236,200),C(176,120,70));putS(X,Y+3,"'-----'",C(90,60,40),KEEP);break;}
+  case B_ARC:{const fr=C(52,40,96),sc=C(20,26,60),hot=C(255,176,0);putS(X,Y,'.-----.',fr,KEEP);putS(X,Y+1,'|[===]|',C(110,230,255),sc);putS(X,Y+2,'|(o)[]|',hot,C(40,30,70));putS(X,Y+3,"'-----'",fr,KEEP);break;}
+  case B_WASH:{const fr=C(120,130,150),gl=C(110,170,220);putS(X,Y,'.-----.',fr,C(220,226,236));putS(X,Y+1,'|((~))|',C(40,90,160),gl);putS(X,Y+2,'|(~~~)|',C(40,90,160),gl);putS(X,Y+3,"'-----'",fr,KEEP);break;}
+  case B_TATC:{const fr=C(30,28,36),cu=C(150,40,70);putS(X,Y,' .===. ',fr,KEEP);putS(X,Y+1,'[|~~~|]',C(255,90,140),cu);putS(X,Y+2,' |   | ',fr,C(90,30,50));putS(X,Y+3,' /_ _\\ ',fr,KEEP);break;}
+  case B_BARC:{const w=C(120,80,40),t=C(210,160,90);putS(X,Y,' Y   Y ',C(255,120,200),KEEP);putS(X,Y+1,'.=====.',w,t);putS(X,Y+2,'|=====|',C(70,45,20),w);putS(X,Y+3,"'-----'",C(70,45,20),KEEP);break;}
+  case B_GYMW:{const m=C(90,94,106),r=C(235,235,240);putS(X,Y,'o-----o',r,KEEP);putS(X,Y+1,'  |#|  ',m,KEEP);putS(X,Y+2,'  |#|  ',m,KEEP);putS(X,Y+3,' /___\\ ',m,KEEP);break;}
+  case B_SEATC:{const fr=C(90,24,30),cu=C(180,50,60);putS(X,Y,'.-----.',fr,cu);putS(X,Y+1,'|     |',fr,cu);putS(X,Y+2,'|h   h|',C(250,200,200),cu);putS(X,Y+3,"'-----'",fr,KEEP);break;}
   case B_TV:{const fr=C(40,40,45),sc=C(90,160,210);putS(X,Y,'.-----.',fr,KEEP);putS(X,Y+1,'|:::::|',C(160,220,255),sc);putS(X,Y+2,'|:::::|',C(160,220,255),sc);putS(X+1,Y+3,"'-/ \\-'",fr,KEEP);break;}
   case B_GAR:{const bg=C(150,152,160),fg=C(80,82,92);for(let r=0;r<TH;r++)putS(X,Y+r,r===0?'#######':'|=====|',fg,bg);putS(X+2,Y+2,'[P]',C(255,210,60),bg);break;}
   case B_PLANT:{const g1=C(90,180,70),g2=C(40,120,45),pot=C(160,90,50);putS(X+1,Y,'.%&%.',g1,KEEP);putS(X+1,Y+1,'%%&%%',g2,KEEP);putS(X+2,Y+2,'\\_/',pot,KEEP);break;}
@@ -8941,7 +8952,7 @@ let PNAME='Kai';try{PNAME=localStorage.getItem('street-ascii-name')||'Kai';}catc
 // ---------- atlas : toute la ville pré-dessinée en caractères (sert de texture au sol / toits) ----------
 let A_ch=null,A_fg=null,A_bg=null,A_em=null,atlasT=0;
 const B_ID=new Int16Array(W*H),LMAP=new Float32Array(W*H);
-const TILE_H={[B_BRICK]:0.75,[B_WOOD]:0.7,[B_FENCE]:0.32,[B_PLANT]:0.25,[FOUNT]:0.18,[B_LAMP]:0.0,[B_BED]:0.15,[B_SHOWER]:0.6,[B_KITCHEN]:0.4,[B_TV]:0.3,[B_GAR]:0.2,[B_SOFA]:0.3,[B_TABLE]:0.3,[B_SPIRIT]:0.9,[B_ALTAR]:0.6,[B_MASSAGE]:0.1,[B_COMMODE]:0.5};
+const TILE_H={[B_BRICK]:0.75,[B_WOOD]:0.7,[B_FENCE]:0.32,[B_PLANT]:0.25,[FOUNT]:0.18,[B_LAMP]:0.0,[B_BED]:0.15,[B_SHOWER]:0.6,[B_KITCHEN]:0.4,[B_TV]:0.3,[B_GAR]:0.2,[B_SOFA]:0.3,[B_TABLE]:0.3,[B_SPIRIT]:0.9,[B_ALTAR]:0.6,[B_MASSAGE]:0.1,[B_COMMODE]:0.5,[B_ARC]:0.7,[B_WASH]:0.5,[B_TATC]:0.35,[B_BARC]:0.45,[B_GYMW]:0.45,[B_SEATC]:0.3};
 let IN_ATLAS=false;
 function withAtlas(fn){IN_ATLAS=true;try{withAtlas0(fn);}finally{IN_ATLAS=false;}}
 function withAtlas0(fn){
@@ -11593,8 +11604,17 @@ function plotCaisseNear(){
  if(!PLN)return null;const px=player.x,py=player.y;
  for(const p of plots){if(!ownedPlots.has(p.id))continue;const e=PLN[p.id];if(!e||e.nat==='libre')continue;const c=caisseOf(p);
   if(d2(c.x+.5,c.y+.5,px,py)<1.9*1.9)return p;}return null;}
-function plotShop(pl){
+// l'objet qui sert le commerce, selon le code de la nature (mode construction)
+const NAT_OBJ={Q:B_BARC,M:B_WASH,N:B_TATC,G:B_GYMW,A:B_ARC,E:B_SEATC,R:B_BED,garage:B_GAR};
+const NAT_OBJN={Q:'un comptoir de bar',M:'une machine à laver',N:'un fauteuil de tatoueur',G:'un appareil de muscu',A:'une borne d’arcade',E:'un siège de cinéma',R:'un lit',garage:'un garage'};
+function plotObjAt(k,t){
+ const pi=plotOf[k];if(pi<0||!ownedPlots.has(pi))return null;const e=PLN&&PLN[pi];if(!e||e.nat==='libre')return null;
+ const N=NAT[e.nat];if(!N||NAT_OBJ[N.code]!==t)return null;
+ return{t:'plotobj',pl:plots[pi],label:N.c.toUpperCase()};}
+function plotShop(pl,viaObj){
  const e=PLN[pl.id],N=NAT[e.nat];
+ if(NAT_OBJ[N.code]&&!viaObj){   // la caisse n'encaisse que : le service passe par l'objet du métier, à poser en mode construction
+  menu(N.c.toUpperCase(),'La caisse encaisse seulement. Pour servir les clients, pose '+NAT_OBJN[N.code]+' sur ton terrain (mode construction, fabriqué à l’atelier).',[['🔫 Braquer la caisse',()=>braquerTerrain(pl)]]);return;}
  if(!e.staff.length){toast('Personne à la caisse : embauche un employé (touche E sur le terrain, loin de la caisse).',3200);return;}
  if(N.code==='garage'){plotGarage(pl);return;}
  menu(N.c.toUpperCase(),'Un employé tient la caisse.',[['🛒 Faire mes achats / services',()=>useObj({c:N.code},N.ty)],['🔫 Braquer la caisse',()=>braquerTerrain(pl)]]);}
