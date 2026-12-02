@@ -3687,6 +3687,8 @@ function tileArt0(x,y,k,t){
     const ch=v<0.26?'.':v<0.36?',':v<0.43?'`':v<0.48?':':v<0.51?'\u00b7':' ';
     put(X+i,Y+r,ch,w<0.22?C(104,106,112):w<0.5?C(122,124,130):C(150,152,158),
      w<0.14?lighten(bg,-14):w<0.3?lighten(bg,-6):w>0.9?lighten(bg,7):bg);});
+   if(t!==CROSS){const rp=hash(x+13,y+71);if(rp<0.07){const n=3+Math.floor(rp*60);let cx=Math.floor(hash(x,y+4)*TW),cy=Math.floor(hash(x+9,y)*TH);for(let q=0;q<n;q++){put(X+cx,Y+cy,'/\\-_'[q%4],C(70,70,76),lighten(bg,-18));cx=(cx+(hash(x+q,y*2)<0.6?1:0))%TW;cy=Math.min(TH-1,cy+(hash(x*2,y+q)<0.35?1:0));}}
+    else if(rp>0.95){for(let r=0;r<TH-1;r++)for(let i=1;i<TW-1;i++)if(hash(X+i,Y+r+3)<0.6)put(X+i,Y+r,' ',C(100,100,106),lighten(bg,rp>0.975?-11:7));}}
    if(t===CROSS){const hz=y%PY<RWD,c=C(248,248,244);for(let r=0;r<TH;r++)for(let i=0;i<TW;i++){if(hz?(r%2===0):(i%2===0))put(X+i,Y+r,hz?'=':'|',c,bg);}break;}
    const L=lane[k],hz=(L&10)&&!(L&5),vt=(L&5)&&!(L&10),lc=C(250,250,235),mx=x%PX,my=y%PY;
    if(hz&&my===RWD/2-1)for(let i=0;i<TW;i++)if((X+i)%10<5)put(X+i,Y+TH-1,'-',lc,bg);
@@ -3707,6 +3709,8 @@ function tileArt0(x,y,k,t){
     const ch=((Y+r)%2===0)?'_':(((X+i)+((Y+r)%4===1?0:3))%6===0)?'|':v<0.2?'.':v<0.27?',':v<0.3?'\u00b7':' ';
     put(X+i,Y+r,ch,joint?C(186,181,173):w<0.3?C(170,166,158):C(204,199,191),
      w<0.12?lighten(bg,-13):w<0.26?lighten(bg,-6):w>0.92?lighten(bg,6):bg);});
+   {const wd=hash(x+41,y+23);if(wd<0.22){const n=1+Math.floor(wd*14);for(let q=0;q<n;q++){const cx=Math.floor(hash(x*3+q,y+7)*TW),cy=Math.floor(hash(x+q,y*5+3)*TH);put(X+cx,Y+cy,q%3?'"':'w',C(60,130,50),bg);}}
+    else if(wd>0.9){const cx=Math.floor(hash(x+2,y*3)*TW),cy=Math.floor(hash(x*7,y+2)*TH);put(X+cx,Y+cy,wd>0.95?'~':'`',C(170,110,50),bg);}}
    const rd=d=>{const nx=x+DX[d],ny=y+DY[d];return inB(nx,ny)&&isRoad(tile[ny*W+nx]);};
    const cut=curbCut(k),cf=cut?C(150,148,140):C(250,250,246),cb=cut?C(176,174,168):C(206,204,198),fd=C(92,90,86),fb=C(150,148,142);
    if(rd(0))row(0,cut?'^-^-^-^':'=======',cf,cb);
@@ -3732,17 +3736,23 @@ function tileArt0(x,y,k,t){
   case GRASS:case TREE:{if(t===TREE){let ns=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(dx||dy){const nx=x+dx,ny=y+dy;if(inB(nx,ny)&&tile[ny*W+nx]===SAND)ns++;}}
     let nw=0;if(ns>=2&&ns<5)for(let dy=-4;dy<=4&&!nw;dy++)for(let dx=-4;dx<=4;dx++){const nx=x+dx,ny=y+dy;if(inB(nx,ny)&&tile[ny*W+nx]===WATER){nw=1;break;}}
     if(ns>=5||nw){each((i,r,v)=>{const bg=C(232-v*14,212-v*14,160-v*10);put(X+i,Y+r,v<0.12?'.':v<0.18?',':v>0.985?'*':' ',C(190,165,110),bg);});break;}}
-   const G=['"',',',"'",'`','.',';','"','v','w'];const bg=C(118+j*6,184+j*6,92+j*4);
-   each((i,r,v)=>{let ch=G[Math.floor(v*G.length)],fg=C(55+v*20,118+v*20,45);
-    if(v>0.975){ch='*';fg=[C(240,60,140),C(255,215,40),C(255,255,255),C(150,80,240)][Math.floor(v*1000)%4];}
-    put(X+i,Y+r,ch,fg,bg);});break;}
-  case PATH:{const bg=C(224+j*8,202+j*8,152+j*6);each((i,r,v)=>put(X+i,Y+r,v<0.4?'.':v<0.6?':':v<0.64?'o':' ',C(170,145,100),bg));break;}
+   const G=['"',',',"'",'`','.',';','"','v','w','y','Y','\\'];const bg=C(118+j*6,184+j*6,92+j*4);
+   // parterres : de grandes taches (bruit à basse fréquence) concentrent fleurs, trèfles ou herbe sèche
+   const pn=hash((x>>1)+31,(y>>1)+57),fl=pn>0.8?3.2:pn>0.6?1.5:1,dry=pn<0.12;
+   const FC=[C(240,60,140),C(255,215,40),C(255,255,255),C(150,80,240),C(255,120,60),C(80,170,255),C(255,150,200),C(255,70,70)];
+   each((i,r,v)=>{const w=hash(X+i+91,Y+r+13);let ch=G[Math.floor(v*G.length)],fg=C(55+v*20,118+v*20,45),cb=w<0.1?lighten(bg,-12):w<0.22?lighten(bg,-5):w>0.93?lighten(bg,8):bg;
+    if(dry){fg=C(150+v*30,140+v*20,70);cb=w<0.4?C(150,170,86):C(138,168,84);}
+    if(v>1-0.03*fl){ch=w<0.35?'*':w<0.6?'o':w<0.8?'@':'+';fg=FC[Math.floor(hash(X+i,Y+r+5)*8)];}
+    else if(v<0.012*fl){ch='%';fg=C(96,150,70);}   // touffe de trèfle
+    else if(w>0.985){ch='.';fg=C(150,120,80);cb=C(120,100,70);}   // caillou dans l'herbe
+    put(X+i,Y+r,ch,fg,cb);});break;}
+  case PATH:{const bg=C(224+j*8,202+j*8,152+j*6);each((i,r,v)=>{const w=hash(X+i+3,Y+r+8);put(X+i,Y+r,v<0.4?'.':v<0.6?':':v<0.64?'o':v>0.97?'"':' ',v>0.97?C(70,130,50):w<0.3?C(150,125,85):C(170,145,100),w<0.12?lighten(bg,-14):w>0.9?lighten(bg,8):bg);});break;}
   case LOT:{const bg=C(140+j*3,142+j*3,148+j*3),yy=y%PY-(RWD+1);each((i,r,v)=>put(X+i,Y+r,v<0.03?'.':' ',C(112,114,120),bg));
    if(x%2===0&&(yy<=2||yy>=5))for(let r=0;r<TH;r++)put(X,Y+r,'|',C(248,248,248),bg);break;}
   case FOUNT:{const w=Math.floor(time*3)%2,st=C(110,104,95),sb=C(205,200,186),wb=C(70,150,225),em=curDk>0.3,wf=C(235,248,255);
    row(0,'.-----.',st,sb);putS(X,Y+1,w?'|~ O ~|':'|- O -|',wf,wb,em);putS(X,Y+2,w?'|- O -|':'|~ O ~|',wf,wb,em);row(3,"'-----'",st,sb);
    for(const r of[1,2]){put(X,Y+r,'|',st,sb);put(X+6,Y+r,'|',st,sb);}break;}
-  case SAND:{each((i,r,v)=>{const bg=C(232-v*14,212-v*14,160-v*10);put(X+i,Y+r,v<0.12?'.':v<0.18?',':v>0.985?'*':' ',C(190,165,110),bg);});break;}
+  case SAND:{each((i,r,v)=>{const w=hash(X+i+17,Y+r+4),rip=((X+i)*2+(Y+r)*5)%11===0&&w<0.5,bg=C(232-v*14-(rip?10:0),212-v*14-(rip?10:0),160-v*10-(rip?8:0));put(X+i,Y+r,v<0.12?'.':v<0.18?',':v>0.985?'*':v>0.97?'o':rip?'~':' ',C(190,165,110),bg);});break;}
   case DOCK:{each((i,r,v)=>{const bg=C(150,105,62);put(X+i,Y+r,r===TH-1?'_':(X+i)%3===0?'|':'=',C(95,62,34),bg);});break;}
   case WATER:{const ph=time*1.6,em=curDk>0.3,deep=y>CITYH+BEACH+4?Math.min(1,(y-CITYH-BEACH-4)/18):0;
    each((i,r,v)=>{const wv=Math.sin((x*TW+i)*0.55+(y*TH+r)*1.3+ph+v*2);const bg=C(38+wv*8-deep*22,116+wv*12-deep*40,190+wv*10-deep*30);
@@ -4611,7 +4621,6 @@ function drawVisee(){
  ctx.restore();}
 function fire(){
  if(inside){coupInterieur();return;}       // un lieu ferme a ses propres regles
- sfx(WEAP[player.wi]&&WEAP[player.wi].range>1.6?'shot':'hit');
  if(player.car||player.ride||taxiRide||fireCd>0)return;
  const w=WEAP[player.wi];fireCd=w.rate;
  let a=aimAngle();
@@ -4619,12 +4628,13 @@ function fire(){
  if(best)a=Math.atan2(best.y-player.y,best.x-player.x);
  if(!player.bike){player.ang=a;player.dir=dir8(Math.cos(a),Math.sin(a));}
  if(w.melee){
+  sfx('hit');
   if(best&&best.obj.net){pvpMelee(best.obj.net,w);return;}
   if(best&&best.obj.state!==undefined){knock(best.obj,3.5);faireLesPoches(best.obj,best.x,best.y);floaters.push({x:best.x,y:best.y,text:player.wi==='batte'?'BONK!':'PAF!',col:C(255,230,80),t:0});crime(1,12,'Agression !');}
   else floaters.push({x:player.x+Math.cos(a)*0.9,y:player.y+Math.sin(a)*0.9,text:'~',col:C(230,230,230),t:0});
   return;}
- if(!(player.ammo[player.wi]>0)){toast('Plus de munitions !');fireCd=0.5;return;}
- player.ammo[player.wi]--;muzzle=0.08;pvpShot(a);
+ if(!(player.ammo[player.wi]>0)){toast('Plus de munitions !');sfx('click');fireCd=0.5;return;}
+ sfx('shot');player.ammo[player.wi]--;muzzle=0.08;pvpShot(a);
  for(let i=0;i<w.pel;i++){const aa=a+(Math.random()-0.5)*w.spread*2;bullets.push({x:player.x+Math.cos(aa)*0.5,y:player.y+Math.sin(aa)*0.5,vx:Math.cos(aa)*30,vy:Math.sin(aa)*30,life:w.range/30,dmg:w.dmg});}
  for(const p of peds)if(p.state==='walk'&&d2(p.cx,p.cy,player.x,player.y)<100){p.state='flee';p.timer=5;}
  crime(1,12,'Coups de feu !');
@@ -5039,6 +5049,7 @@ function sfx(n){try{sfx0(n);}catch(e){}}
 function sfx0(n){if(!AC||MUTE)return;switch(n){
  case 'coin':tone(988,0.08,'square',0.12);tone(1319,0.18,'square',0.12,0,0.07);break;
  case 'shot':noise(0.05,0.6,6000);noise(0.22,0.45,1800,0.01);tone(140,0.16,'sine',0.35,45);tone(900,0.05,'sawtooth',0.08,200);noise(0.5,0.12,500,0.06);break;
+ case 'shotf':noise(0.04,0.18,4500);noise(0.18,0.14,1400,0.01);tone(120,0.12,'sine',0.1,50);break;
  case 'hit':noise(0.08,0.4,1400);tone(120,0.14,'sine',0.35,50);tone(260,0.05,'triangle',0.12,120);break;
  case 'hurt':tone(320,0.25,'sawtooth',0.15,120);break;
  case 'crash':noise(0.06,0.7,7000);noise(0.6,0.55,1600,0.02);tone(70,0.45,'sine',0.5,28);tone(210,0.25,'sawtooth',0.1,90);[1800,2600,3400].forEach((f,i)=>tone(f,0.28,'square',0.025,f*0.6,0.04+i*0.05));break;
@@ -5061,7 +5072,7 @@ let stepT=0;
 function engineTick(t,dt){if(!ENG)return;
  // circulation : le ronronnement de la voiture la plus proche (plus fort et plus aigu quand elle roule vite, grave quand elle s'éloigne)
  {let bd=99,bs=0;if(!inside&&typeof cars!=='undefined')for(const c of cars){if(c===player.car||c.off||c.boat)continue;const d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;bs=Math.abs(c.speed||0);}}
-  const near=bd<16?(1-bd/16):0;ENG.tg.gain.setTargetAtTime(MUTE?0:near*near*0.05,t,0.15);ENG.to.frequency.setTargetAtTime(48+bs*8,t,0.2);ENG.tf.frequency.setTargetAtTime(240+near*260,t,0.2);}
+  const near=bd<16?(1-bd/16):0;ENG.tg.gain.setTargetAtTime(MUTE?0:near*near*0.03,t,0.15);ENG.to.frequency.setTargetAtTime(48+bs*8,t,0.2);ENG.tf.frequency.setTargetAtTime(240+near*260,t,0.2);}
  const v=player.car||(player.bike&&player.bike.moto?player.bike:null);
  const on=!MUTE&&v&&!v.off&&!inside;
  if(!on){engG.gain.setTargetAtTime(0,t,0.12);ENG.ng.gain.setTargetAtTime(0,t,0.1);ENG.sh=0;return;}
@@ -5076,16 +5087,16 @@ function engineTick(t,dt){if(!ENG)return;
  ENG.lfo.frequency.setTargetAtTime(tuk?f*0.5:boat?f*0.5:f*0.25,t,0.05);
  ENG.lg.gain.setTargetAtTime((boat?0.3:tuk?0.5:moto?0.3:0.34)*(1.1-r*0.75),t,0.08);   // le "glou-glou" des explosions : marqué au ralenti, lissé à haut régime
  ENG.fl=(ENG.fl||0)+dt*(3+r*9);
- if(ENG.sh>0.2&&(sport||moto)&&!ENG.cr){ENG.cr=1;noise(0.12,0.22,3000);tone(160,0.1,'sawtooth',0.05,70);}if(ENG.sh<=0)ENG.cr=0;
+
  engO.type=tuk||moto?'square':'sawtooth';
  const fl=1+Math.sin(ENG.fl)*0.004+(Math.random()-0.5)*0.003;engO.frequency.setTargetAtTime(f*fl,t,0.05);ENG.o2.frequency.setTargetAtTime(f*2.003,t,0.05);ENG.o3.frequency.setTargetAtTime(f*0.5,t,0.05);
  ENG.g2.gain.setTargetAtTime(0.1+r*(sport?0.5:0.3),t,0.1);
  ENG.lp.frequency.setTargetAtTime((boat?260:360)+r*(sport?2200:moto?1900:1500),t,0.06);
- const vol=(boat?0.075:tuk?0.06:moto?0.07:0.085)+r*(sport?0.065:0.05);
+ const vol=((boat?0.075:tuk?0.06:moto?0.07:0.085)+r*(sport?0.065:0.05))*0.55;
  engG.gain.setTargetAtTime(vol,t,0.07);
  {const hd=v.heading!=null?v.heading:(v.dir!=null?v.dir:0),dh=ENG.ph==null?0:Math.abs(Math.atan2(Math.sin(hd-ENG.ph),Math.cos(hd-ENG.ph)))/Math.max(dt,0.001);ENG.ph=hd;
   if(!boat&&sp>5&&dh>1.6&&!(ENG.sq>0)){ENG.sq=0.7;sfx('screech');}if(ENG.sq>0)ENG.sq-=dt;}
- ENG.nf.frequency.setTargetAtTime(500+sp*55,t,0.1);ENG.ng.gain.setTargetAtTime(boat?Math.min(0.05,sp*0.006):Math.min(0.045,sp*0.0035),t,0.15);}
+ ENG.nf.frequency.setTargetAtTime(500+sp*55,t,0.1);ENG.ng.gain.setTargetAtTime((boat?Math.min(0.05,sp*0.006):Math.min(0.045,sp*0.0035))*0.6,t,0.15);}
 function audioTick(dt){if(!AC)return;const t=AC.currentTime;
  engineTick(t,dt);
  const sv=MUTE||stars<=0||inside?0:0.035;sirG.gain.setTargetAtTime(sv,t,0.2);sirO.frequency.setTargetAtTime(Math.floor(time*1.6)%2?960:720,t,0.05);
@@ -8897,6 +8908,7 @@ function buildAtlas(){
   for(const L of labels)if(L.dim2){const X=Math.floor(L.x*TW-L.text.length/2),Y=Math.floor(L.y*TH);putS(X,Y,L.text,hexC(L.neon),C(30,30,36),true);}
  });
  try{shoreSmooth(0,0,W-1,H-1);}catch(e){}
+ try{groundSmooth(0,0,W-1,H-1);}catch(e){}
  try{shoreBlend(0,0,W-1,H-1);}catch(e){}
  LMAP.fill(0);for(const l of lamps)for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=l.x+dx,y=l.y+dy;if(!inB(x,y))continue;const d=Math.hypot(dx,dy)/3.2;if(d<1)LMAP[y*W+x]+=(1-d)*(1-d);}
 }
@@ -8906,6 +8918,7 @@ function refreshAtlas(){
   for(let r=0;r<TH;r++)for(let i=0;i<TW;i++){const a=(y*TH+r)*CW+x*TW+i;A_ch[a]=' ';A_bg[a]=-1;A_em[a]=0;}
   tileArt(x,y,k,tile[k]);if(tile[k]===GARAGE)garageArt(x,y);}});
  try{shoreSmooth(px-R,py-R,px+R,py+R);}catch(e){}
+ try{groundSmooth(px-R,py-R,px+R,py+R);}catch(e){}
  try{shoreBlend(px-R,py-R,px+R,py+R);}catch(e){}
 }
 // ---------- sprites capturés depuis les dessins 2D existants ----------
@@ -8988,6 +9001,34 @@ function shoreSmooth(xa,ya,xb,yb){
  const vals=ops.map(([a,d,t])=>[A_ch[d],A_fg[d],A_bg[d],A_em[d],TEXI?TEXI[d]:0,t]);
  ops.forEach(([a],j)=>{const v=vals[j];A_ch[a]=v[0];A_fg[a]=v[1];A_bg[a]=v[2];A_em[a]=v[3];if(TEXI)TEXI[a]=v[4];SHORE[a]=v[5]||1;});
 }
+
+
+// ---- sol lissé : les escaliers entre route / trottoir / herbe / chemin / sable sont arrondis, caractère par caractère ----
+// Même principe que les rivages : interpolation bilinéaire de la classe des quatre cases voisines ; un caractère qui bascule reprend l'aspect de la case voisine.
+const GCLS=(()=>{const a=new Uint8Array(64);for(const k of[ROAD,CROSS,LOT])a[k]=1;a[SIDE]=2;a[GRASS]=3;a[PATH]=4;a[FREE]=4;a[SAND]=5;a[ALLEY]=6;return a;})();
+function groundSmooth(xa,ya,xb,yb){
+ if(!A_ch)return;if(!SHORE)SHORE=new Uint8Array(CW*CH);
+ xa=Math.max(1,xa);ya=Math.max(1,ya);xb=Math.min(W-2,xb);yb=Math.min(H-2,yb);
+ const bad=k=>!!(B_ID[k]||(isRoad(tile[k])&&isBridgeK(k))||(BRSW&&BRSW[k]));
+ const cl=(x,y)=>{const k=y*W+x;if(bad(k))return 0;return GCLS[tile[k]]||0;};
+ const ops=[];
+ for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
+  const c=cl(x,y);if(!c)continue;
+  let diff=false;for(let dy=-1;dy<=1&&!diff;dy++)for(let dx=-1;dx<=1;dx++){const n=cl(x+dx,y+dy);if(n&&n!==c){diff=true;break;}}
+  if(!diff)continue;
+  const G=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const n=cl(x+dx,y+dy);G.push(n||c);}
+  for(let r=0;r<TH;r++)for(let i=0;i<TW;i++){
+   const u=(i+0.5)/TW,v=(r+0.5)/TH,sx=u<0.5?-1:0,sy=v<0.5?-1:0,tu=u<0.5?u+0.5:u-0.5,tv=v<0.5?v+0.5:v-0.5;
+   const cls=[G[(sy+1)*3+sx+1],G[(sy+1)*3+sx+2],G[(sy+2)*3+sx+1],G[(sy+2)*3+sx+2]],wt=[(1-tu)*(1-tv),tu*(1-tv),(1-tu)*tv,tu*tv];
+   const sc={};for(let q=0;q<4;q++)sc[cls[q]]=(sc[cls[q]]||0)+wt[q];
+   let best=c,bs=sc[c]||0;for(const k in sc)if(sc[k]>bs+1e-9){bs=sc[k];best=+k;}
+   if(best===c)continue;
+   let bq=-1,bw=-1;for(let q=0;q<4;q++)if(cls[q]===best&&wt[q]>bw){bw=wt[q];bq=q;}
+   const nx=x+sx+(bq&1),ny=y+sy+(bq>>1);if(nx===x&&ny===y)continue;
+   const a=(y*TH+r)*CW+x*TW+i,d=(ny*TH+r)*CW+nx*TW+i;if(SHORE[a]||SHORE[d]||A_bg[d]<0)continue;
+   ops.push([a,d,tile[ny*W+nx]]);}}
+ const vals=ops.map(([a,d])=>[A_ch[d],A_fg[d],A_bg[d],A_em[d],TEXI?TEXI[d]:0]);
+ ops.forEach(([a,d,t],j)=>{const v=vals[j];A_ch[a]=v[0];A_fg[a]=v[1];A_bg[a]=v[2];A_em[a]=v[3];if(TEXI)TEXI[a]=v[4];SHORE[a]=t||1;});}
 
 // ---- transparence sable / mer : l'eau devient turquoise et laisse voir le sable a faible profondeur, le sable mouille fonce pres de l'eau ----
 let SBF=null,SBC=null,SBM=null,SBT=null,SBW=null;
@@ -12640,7 +12681,19 @@ function warMenu(){
   h+='<div style="margin-top:6px;font-size:12px;color:#8fa3bd">Pendant une guerre, chaque joueur ennemi mis K.O. te rapporte +8 influence dans le quartier (et leur en retire 8). Seul le chef déclare la guerre (45 min).</div>';}
  const B=[];
  if(cloudOn()&&estChef())for(const id in WORLD.gangs)if(id!==me.id&&!enGuerre(id))B.push({label:'⚔ Déclarer la guerre à ['+WORLD.gangs[id].tag+'] '+WORLD.gangs[id].nom,fn:()=>gangApi('war',{vs:id},()=>toast('⚔ Guerre déclarée !',3000))});
+ // déclarer la guerre à n'importe quel gang rival (PNJ ou joueurs) : on attaque l'un de ses quartiers, en solo comme en ligne
+ {const O=gangOwners(),M2=gangMeta();let any=0;
+  h+='<div style="margin-top:8px;font-size:12px;color:#8fa3bd">⚔ Attaque : choisis un quartier tenu par un gang rival. Ses hommes te tombent dessus par vagues ; victoire = +12 influence là-bas et un butin.</div>';
+  O.forEach((o,i)=>{if(!o||!o.own||o.own===me.id||any>=8)return;const m=M2[o.own];if(!m)return;any++;
+   B.push({label:'⚔ Déclarer la guerre à ['+m.tag+'] '+m.nom+' — attaquer '+dNom(i),fn:()=>attaqueDistrict(i,o.own)});});
+  if(!any)h+='<br><i>Aucun quartier rival à attaquer pour le moment.</i>';}
  B.push({label:'Retour',fn:()=>gangMenu()});showTalk('⚔ Guerres',h,B);}
+function attaqueDistrict(d,att){
+ if(ASS){toast('Un combat de gang est déjà en cours.',2400);closePanels();return;}
+ if(stars>0||inside||taxiRide||player.ride){toast('Pas maintenant : sors, et fais-toi oublier de la police.',3000);closePanels();return;}
+ const M=gangMeta();ASS={d,att,ph:'wait',t:150,wave:0,waves:2+(COMM_K[d]>1?1:0),goons:[],tf:0,pause:0,away:0,off:1};
+ gpsPin={x:GD[d].x,y:GD[d].y,name:'Assaut'};routeFor='';try{updateGPS(0);}catch(e){}
+ closePanels();toast('⚔ Guerre déclarée aux '+(M[att]?M[att].nom:'rivaux')+' ! Rends-toi à '+dNom(d)+' — GPS posé.',5200,true);try{sfx('alarm');}catch(e){}}
 
 // ---------- assauts en direct ----------
 function hudAss(t){if(!assHud){assHud=document.createElement('div');assHud.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:60;background:#2a0d12ee;border:1px solid #ff5a5a;color:#ffd9d9;font:700 12px monospace;padding:5px 10px;border-radius:9px;pointer-events:none;white-space:nowrap';document.body.appendChild(assHud);}
@@ -12663,7 +12716,8 @@ function assFin(win,soft){
  if(gpsPin&&gpsPin.name==='Assaut'){gpsPin=null;routeFor='';}
  const M=gangMeta(),an=M[A.att]?M[A.att].nom:'les rivaux';
  if(win){const r=Math.round(districtIncome(A.d)*0.25/10)*10+200;money+=r;gangGagne(A.d,12,A.att);try{sfx('coin');}catch(e){}
-  toast('🏴 Assaut repoussé à '+dNom(A.d)+' ! +'+r+' ฿ · +12 influence',5200,true);}
+  toast(A.off?'🏴 Victoire contre les '+an+' à '+dNom(A.d)+' ! +'+r+' ฿ · +12 influence':'🏴 Assaut repoussé à '+dNom(A.d)+' ! +'+r+' ฿ · +12 influence',5200,true);}
+ else if(A.off){if(!soft)gangPerd(A.d,4,A.att);toast('Attaque contre '+an+' à '+dNom(A.d)+' échouée'+(soft?' (tu ne t’es pas présenté).':' : −4 influence.'),4200,true);}
  else{const p=soft?8:12;gangPerd(A.d,p,A.att);toast('💀 '+an+' ont frappé '+dNom(A.d)+' : −'+p+' influence (tu perds du terrain petit à petit).',5200,true);}}
 function assTick(dt){
  const me=GANG.me;
@@ -12697,6 +12751,7 @@ function assTick(dt){
   if(g.gun&&!inside&&!player.car){const dx=player.x-(g.cx+.5),dy=player.y-(g.cy+.5),dd=Math.hypot(dx,dy);g.gcd-=dt;
    if(g.gcd<=0&&dd>2&&dd<9){g.gcd=1.8+Math.random()*1.4;const a=Math.atan2(dy,dx);
     bullets.push({x:g.cx+.5+Math.cos(a)*0.5,y:g.cy+.5+Math.sin(a)*0.5,vx:Math.cos(a)*30,vy:Math.sin(a)*30,life:0.28,dmg:0,fx:1});
+    try{sfx('shotf');}catch(e){}
     if(Math.random()<0.55)hurt(3+Math.floor(Math.random()*3),'🔫');}}}
  hudAss('⚔ '+dNom(A.d)+' · vague '+Math.min(A.wave,A.waves)+'/'+A.waves+' · ennemis : '+vivants);
  if(!vivants){
