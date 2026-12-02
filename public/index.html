@@ -1053,7 +1053,7 @@ function provBusLines(){
 // ---------------- état ----------------
 // avancement du fil conducteur (le detail est dans 26-objectifs)
 let prog={ch:0,faits:[],fini:false,vu:0};
-var GANG={me:null,gi:{},day:-1};var niran={st:0,hist:[],ask:[],scene:0,skip:0};
+var GANG={me:null,gi:{},day:-1,pay:null};var niran={st:0,hist:[],ask:[],scene:0,skip:0};
 let RDBG=0;  // mesure de performance, 0 en jeu
 // experience par metier : chaque course faite paye un peu mieux la suivante
 let metier={livr:0,taxi:0,scene:0,passe:0};
@@ -5049,6 +5049,9 @@ function sfx(n){try{sfx0(n);}catch(e){}}
 function sfx0(n){if(!AC||MUTE)return;switch(n){
  case 'coin':tone(988,0.08,'square',0.12);tone(1319,0.18,'square',0.12,0,0.07);break;
  case 'shot':noise(0.05,0.6,6000);noise(0.22,0.45,1800,0.01);tone(140,0.16,'sine',0.35,45);tone(900,0.05,'sawtooth',0.08,200);noise(0.5,0.12,500,0.06);break;
+ case 'dog':{const bark=d=>{tone(520,0.1,'sawtooth',0.13,230,d);tone(1040,0.08,'square',0.04,420,d);noise(0.06,0.14,2400,d);};bark(0);if(Math.random()<0.7)bark(0.2);}break;
+ case 'cat':tone(620,0.18,'triangle',0.13,980);tone(1240,0.16,'sine',0.05,1900);tone(980,0.32,'triangle',0.12,430,0.16);tone(1900,0.3,'sine',0.04,860,0.16);break;
+ case 'purr':for(let i=0;i<9;i++){noise(0.07,0.1,320,i*0.085);tone(58,0.07,'sine',0.08,52,i*0.085);}break;
  case 'shotf':noise(0.04,0.18,4500);noise(0.18,0.14,1400,0.01);tone(120,0.12,'sine',0.1,50);break;
  case 'hit':noise(0.08,0.4,1400);tone(120,0.14,'sine',0.35,50);tone(260,0.05,'triangle',0.12,120);break;
  case 'hurt':tone(320,0.25,'sawtooth',0.15,120);break;
@@ -5079,9 +5082,9 @@ function engineTick(t,dt){if(!ENG)return;
  const sp=Math.abs(v.speed||0),boat=!!v.boat,tuk=!!v.tuk,moto=!player.car,sport=!!v.sport,pick=!!v.pick;
  const tops=boat?[5,9,14]:tuk?[3.5,7]:moto?[4,8,13,18]:[3.5,7,11,15,20];
  let g=0;while(g<tops.length-1&&sp>tops[g]*0.97)g++;
- if(g!==ENG.gear){ENG.sh=0.22;ENG.gear=g;}
+ ENG.gear=g;
  const lo=g?tops[g-1]*0.62:0,span=tops[g]-lo,load=Math.max(0,Math.min(1,(sp-lo)/Math.max(1,span)));
- let rpm=0.16+0.84*Math.pow(load,0.85);if(ENG.sh>0){ENG.sh-=dt;rpm*=0.78;}
+ let rpm=0.16+0.84*Math.pow(load,0.85);
  ENG.rpm+=(rpm-ENG.rpm)*Math.min(1,dt*7);const r=ENG.rpm;
  const base=boat?34:tuk?52:moto?62:sport?58:pick?40:46,f=base+r*(boat?60:tuk?95:moto?150:sport?170:pick?110:125);
  ENG.lfo.frequency.setTargetAtTime(tuk?f*0.5:boat?f*0.5:f*0.25,t,0.05);
@@ -7727,10 +7730,13 @@ function buyHouse(b,done){
  LEASES=LEASES.filter(l=>l.i!==b.house.i);
  if(b.houseLabel){b.houseLabel.text='CHEZ MOI';b.houseLabel.neon='#ffd54a';}
  propSync();toast('Félicitations, tu es propriétaire !',2600);sfx('coin');save();if(done)done();}
+function sellConfirm(b){const v=Math.round(b.house.price*0.85/10)*10;
+ showTalk('💰 Revendre la maison',`<b style="color:#ff9d3a">Tous les objets du coffre seront perdus.</b><br>Prix de revente : <b style="color:#ffd54a">${v} ฿</b>, versés sur ton compte en banque.`,
+  [{label:'Vendre',fn:()=>sellHouse(b,()=>setTimeout(agenceMenu,80))},{label:'Retour',fn:()=>agenceMenu()}]);}
 function sellHouse(b,done){
  if(!owned.has(b.house.i)){toast('Ce logement n’est pas à toi.');return;}
  const v=Math.round(b.house.price*0.85/10)*10;
- owned.delete(b.house.i);bank+=v;
+ owned.delete(b.house.i);bank+=v;try{for(const k in STASH)delete STASH[k];}catch(e){}
  if(b.houseLabel){b.houseLabel.text=b.houseLabel.def||'A VENDRE';b.houseLabel.neon='#7dff7d';}
  propSync();toast('Maison revendue : +'+v+' ฿ versés en banque.',3000);sfx('coin');save();if(done)done();}
 function hStatus(b){return owned.has(b.house.i)?'<span style="color:#ffd54a">ACHETÉ</span>'
@@ -7758,7 +7764,7 @@ function agenceMenu(){
  const bail=LEASES.map(l=>`<br><span style="color:#7dff7d">Bail n°${hLab(houses.findIndex(h=>h.house.i===l.i))} : ${l.rent||RENT} ฿/mois, échéance dans ${Math.max(0,l.due-dayNow())} jours.</span>`).join('');
  const mine=[].concat(LEASES.map(l=>({label:'❌ Résilier le bail n°'+hLab(houses.findIndex(h=>h.house.i===l.i)),fn:()=>{const b=houses.find(h=>h.house.i===l.i);
      if(b&&b.houseLabel){b.houseLabel.text='A LOUER';b.houseLabel.neon='#7dff7d';}
-     LEASES=LEASES.filter(x=>x!==l);propSync();toast('Bail résilié.',2800);save();setTimeout(agenceMenu,80);}})),[...owned].map(i=>{const b=houses.find(h=>h.house.i===i);return b?{label:'💰 Revendre la maison n°'+hLab(houses.indexOf(b))+' — '+Math.round(b.house.price*0.85/10)*10+' ฿',fn:()=>{if(inside){toast('Sors d’abord du logement.');return;}sellHouse(b,()=>setTimeout(agenceMenu,80));}}:null;}).filter(Boolean));
+     LEASES=LEASES.filter(x=>x!==l);propSync();toast('Bail résilié.',2800);save();setTimeout(agenceMenu,80);}})),[...owned].map(i=>{const b=houses.find(h=>h.house.i===i);return b?{label:'💰 Revendre la maison n°'+hLab(houses.indexOf(b))+' — '+Math.round(b.house.price*0.85/10)*10+' ฿',fn:()=>{sellConfirm(b);}}:null;}).filter(Boolean));
  showTalk('🏢 AGENCE IMMOBILIÈRE',
   `Tous nos biens à Krung Thep. Loyer prélevé tous les ${MONTH} jours.${bail}`
   +houseMap()+`<div style="font-size:12px">${rows}</div><br>Argent : <b>${money} ฿</b> en poche, ${bank} ฿ en banque.`,
@@ -7771,7 +7777,7 @@ function agenceFiche(b,i){
   +`Achat : <b style="color:#ffd54a">${b.house.price} ฿</b><br>Location : <b>${rentOf(b)} ฿</b>/mois<br>État : ${hStatus(b)}<br>`
   +`<span style="color:#8fa3bd">Lit, douche, frigo et cuisine fournis.</span>`,
   [{label:'📍 Mettre le GPS dessus',fn:()=>{gpsTo({x:d.x,y:d.y,name:'Logement n°'+hLab(i)});closePanels();}}]
-  .concat(own?[{label:'💰 Revendre — '+Math.round(b.house.price*0.85/10)*10+' ฿ (85 %)',fn:()=>{if(inside){toast('Sors d’abord du logement.');return;}sellHouse(b,()=>setTimeout(agenceMenu,80));}}]:[])
+  .concat(own?[{label:'💰 Revendre — '+Math.round(b.house.price*0.85/10)*10+' ฿ (85 %)',fn:()=>{sellConfirm(b);}}]:[])
   .concat(own||loc||propAutre('h'+b.house.i)?[]:[{label:'🔑 Louer — '+rentOf(b)+' ฿/mois',fn:()=>signLease(b,()=>setTimeout(agenceMenu,80))},
                       {label:'🏠 Acheter — '+b.house.price+' ฿',fn:()=>buyHouse(b,()=>setTimeout(agenceMenu,80))}])
   .concat([{label:'← Retour',fn:()=>agenceMenu()},{label:'Fermer'}]));}
@@ -8214,10 +8220,10 @@ function drawGarageFronts(inV){
   if(night)addLight(d.x+0.5,d.y-0.2,7,1.3,1.05,0.6);
  }}
 // sauvegarde des nouveautés
-function extraSave(o){o.pc=PCONT;o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day,cai:GANG.caisse|0};o.nv=(typeof NPCV!=='undefined')?NPCV:null;o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
+function extraSave(o){o.pc=PCONT;o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day,pay:GANG.pay,cai:GANG.caisse|0};o.nv=(typeof NPCV!=='undefined')?NPCV:null;o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
 var PL_PEND=null;
 function extraLoad(s){if(!s)return;if(s.pc&&typeof s.pc==='object')for(const k in s.pc)if(typeof s.pc[k]==='string')PCONT[String(k).slice(0,40)]=s.pc[k].slice(0,20);PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));const OLDW=s.W&&s.W!==W?s.W:0,MO=OLDW?migOff(OLDW):[0,0];if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x+MO[0];player.y=+s.pos.y+MO[1];}if(s.nv&&Array.isArray(s.nv)&&s.nv.length===10)NPCV=s.nv.map(m=>{const o={};if(m&&typeof m==='object')for(const k in m)if(['tigres','lotus','naga'].includes(k))o[k]=Math.max(0,Math.min(120,m[k]|0));return o;});
- if(s.gang&&typeof s.gang==='object'){GANG.caisse=Math.max(0,Math.min(1e7,s.gang.cai|0));const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
+ if(s.gang&&typeof s.gang==='object'){GANG.caisse=Math.max(0,Math.min(1e7,s.gang.cai|0));if(typeof s.gang.pay==='number')GANG.pay=s.gang.pay;const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
  if(typeof s.time==='number'&&s.time>0&&isFinite(s.time))time=s.time;
  vehLoad(s.veh,OLDW);
  PL_PEND.braqV=s.braqV;PL_PEND.butin=s.butin;
@@ -11035,10 +11041,11 @@ function racketTick(dt){
  try{assTick(dt);npcLocalTick(dt);}catch(e){}
  const d=dayNow();
  if(GANG.me){
-  if(GANG.day<0)GANG.day=d;
-  if(d>GANG.day){const n=Math.min(3,d-GANG.day);GANG.day=d;
+  // le tribut tombe chaque jour de jeu à 22 h, tant que le joueur est connecté (le temps ne tourne que pendant qu'il joue)
+  const pi=Math.floor(time/DAYLEN+(15-22)/24);if(GANG.pay==null||GANG.pay<-1e8)GANG.pay=pi;
+  if(pi>GANG.pay){const n=1;GANG.pay=pi;GANG.day=d;
    const O=gangOwners(),mine=[];O.forEach((o,i)=>{if(o.own===GANG.me.id)mine.push(i);});
-   if(mine.length){const g=mine.reduce((a,i)=>a+districtIncome(i),0)*n,cai=Math.round(g*0.3);money+=g-cai;caisseDepose(cai);toast('🏴 Tribut des commerçants : +'+(g-cai).toLocaleString('fr-FR')+' ฿ · +'+cai.toLocaleString('fr-FR')+' ฿ en caisse ('+mine.length+' territoire'+(mine.length>1?'s':'')+')',3800);
+   if(mine.length){const g=mine.reduce((a,i)=>a+districtIncome(i),0)*n,cai=Math.round(g*0.3);money+=g-cai;caisseDepose(cai);toast('🏴 22 h — tribut des commerçants : +'+(g-cai).toLocaleString('fr-FR')+' ฿ · +'+cai.toLocaleString('fr-FR')+' ฿ en caisse ('+mine.length+' territoire'+(mine.length>1?'s':'')+')',3800);
     gangSave();}}
  }
  if(racket){
@@ -12535,7 +12542,7 @@ function petAnimal(a){
  a.pause=4+Math.random()*2;a.moving=false;a.nx=a.cx;a.ny=a.cy;a.t=0;a.pet++;a.mir=player.x<a.x;
  for(let i=0;i<3;i++)floaters.push({x:a.x+(i-1)*0.4,y:a.y-0.7-i*0.35,text:'♥',col:C(255,100,150),t:0});
  toast(a.kind==='cat'?['Le chat ronronne…','Il se frotte contre ta main.','Miaou ♥'][a.pet%3]:['Le chien remue la queue !','Il te lèche la main.','Ouaf ♥'][a.pet%3],2200);
- try{sfx('coin');}catch(e){}
+ try{sfx(a.kind==='cat'?(a.pet%2?'cat':'purr'):'dog');}catch(e){}
  if(a.pet%3===0&&hygiene<100){hygiene=Math.max(0,hygiene-0.5);}}
 // =====================================================================
 //  OFFRANDES : les autels se décorent (guirlande, riz et fruits, fanta rouge) ; il faut les NETTOYER pour déposer de nouvelles offrandes.
