@@ -810,7 +810,7 @@ function carveWater(){
 //  rivières, forêts, cocoteraies, routes sinueuses, trois petits bourgs et quelques terrains à bâtir.
 //  Tout se génère APRÈS le décalage de la ville (shiftWorld) : coordonnées globales ici.
 // =====================================================================
-var COCO=null,PROVR=[],PBUS=[],PFARMS=[];
+var EST=[],ESTB=[],COCO=null,PROVR=[],PBUS=[],PFARMS=[];
 function vnoise(x,y,sc,seed){const X=x/sc,Y=y/sc,i=Math.floor(X),j=Math.floor(Y),fx=X-i,fy=Y-j,
  a=hash(i+seed*131,j+seed*17),b=hash(i+1+seed*131,j+seed*17),c=hash(i+seed*131,j+1+seed*17),d=hash(i+1+seed*131,j+1+seed*17),
  u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
@@ -945,6 +945,70 @@ function genProvinces(){
  for(const[S,dist]of roads){for(let i=18;i<S.length-18;i+=34){const[px,py]=S[i];
    const side=hash(Math.floor(px),Math.floor(py))<0.5?-1:1,w=10,h=8;
    for(const sd of[side,-side]){if(plot(Math.round(px-w/2),Math.round(py+(sd<0?-5-h:5)),w,h,'CAMPAGNE',3500+Math.round(hash(Math.floor(px),9)*45)*100,dist))break;}}}
+
+ // ---- 6a. DOMAINES de luxe, hors de la ville : 2 villas au sud (port privé, bateau, jet-ski) et 2 manoirs au nord ----
+ {EST=[];ESTB=[];
+  const okT=t=>t===GRASS||t===TREE||t===SAND||t===PATH||t===FREE;
+  const clearR=(x0,y0,w,h)=>{for(let y=y0-1;y<y0+h+1;y++)for(let x=x0-1;x<x0+w+1;x++){if(!inB(x,y)||inCity(x,y)||RM[y*W+x]||RV[y*W+x])return false;if(!okT(tile[y*W+x]))return false;}
+   for(const p of plots)if(x0<p.x+p.w+3&&x0+w+3>p.x&&y0<p.y+p.h+3&&y0+h+3>p.y)return false;return true;};
+  const build=(kind,x0,y0,w,h,inner,name,dist,shore)=>{
+   const id=plots.length,PT=[],UN=[],T=(lx,ly,v)=>{const x=x0+lx,y=y0+ly;if(!inB(x,y))return;const k=y*W+x;tile[k]=v;lane[k]=0;if(COCO)COCO[k]=0;};
+   const rect=(a,b,c,d,v)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)T(x,y,v);};
+   const box=(a,b,c,d,v)=>{for(let x=a;x<=c;x++){T(x,b,v);T(x,d,v);}for(let y=b;y<=d;y++){T(a,y,v);T(c,y,v);}};
+   const villa=kind==='villa',FL=villa?1:4,WL=villa?2:12,DR=villa?13:4;
+   rect(0,0,w-1,h-1,GRASS);
+   box(0,0,w-1,h-1,B_FENCE);
+   const gx=inner>0?w-1:0;
+   if(villa){for(let x=0;x<w;x++){T(x,h-1,SAND);T(x,h-2,SAND);}for(let x=0;x<w;x++)if(x>=1&&x<w-1)T(x,h-3,GRASS);T(0,h-1,B_FENCE);T(w-1,h-1,B_FENCE);}
+   T(16,0,PATH);T(17,0,PATH);T(gx,13,PATH);T(gx,14,PATH);
+   const paint=(a,b,c,d,idx)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)PT.push([(y0+y)*W+x0+x,idx]);};
+   const furn=(lx,ly,v)=>{T(lx,ly,v);UN.push([(y0+ly)*W+x0+lx,B_FLOOR]);};
+   const door=(lx,ly)=>{T(lx,ly,B_DOOR);PT.push([(y0+ly)*W+x0+lx,DR]);};
+   if(villa){
+    rect(22,3,30,7,B_POOL);[[2,9],[31,9],[2,22],[10,22],[25,22],[31,22],[20,2]].forEach(([a,b])=>T(a,b,TREE));
+    rect(2,2,10,6,PATH);[3,6,9].forEach(a=>T(a,4,B_GAR));
+    box(3,9,28,19,B_BRICK);rect(4,10,27,18,B_FLOOR);
+    for(let y=10;y<=18;y++){T(11,y,B_BRICK);T(18,y,B_BRICK);}for(let x=4;x<=27;x++)T(x,14,B_BRICK);
+    paint(4,10,27,18,FL);for(let y=9;y<=19;y++){for(const x of[3,28])PT.push([(y0+y)*W+x0+x,WL]);}for(let x=3;x<=28;x++){PT.push([(y0+9)*W+x0+x,WL]);PT.push([(y0+19)*W+x0+x,WL]);}
+    for(let y=10;y<=18;y++){PT.push([(y0+y)*W+x0+11,WL]);PT.push([(y0+y)*W+x0+18,WL]);}for(let x=4;x<=27;x++)PT.push([(y0+14)*W+x0+x,WL]);
+    [[11,12],[18,12],[11,16],[18,16],[7,14],[14,14],[23,14],[15,19],[15,9]].forEach(([a,b])=>door(a,b));
+    [[9,10,B_TV],[6,12,B_SOFA],[7,12,B_SOFA],[8,12,B_TABLE],[4,10,B_PLANT],[12,10,B_KITCHEN],[13,10,B_KITCHEN],[15,12,B_TABLE],[16,10,B_LAMP],[22,11,B_BED],[23,11,B_BED],[26,10,B_COMMODE],[20,10,B_LAMP],
+     [5,17,B_GYMW],[7,17,B_GYMW],[9,17,B_GYMW],[13,17,B_ARC],[15,17,B_ARC],[16,17,B_ARC],[22,17,B_BED],[23,17,B_BED],[26,16,B_SHOWER],[26,18,B_PLANT],[20,16,B_LAMP]].forEach(([a,b,v])=>furn(a,b,v));
+    T(30,12,B_SPIRIT);rect(15,1,16,8,PATH);rect(15,20,16,h-3,PATH);
+    const sy=shore-y0;for(let y=h-2;y<sy+14;y++)rect(15,y,17,y,DOCK);
+    ESTB.push({x:x0+12.5,y:y0+sy+9.5,jet:false,lock:id,color:'#ffffff'},{x:x0+20.5,y:y0+sy+9.5,jet:true,lock:id,color:'#ffd000'});
+   }else{
+    rect(23,20,31,25,B_POOL);[[1,1],[34,1],[1,27],[22,27],[34,27],[33,19],[22,19]].forEach(([a,b])=>T(a,b,TREE));
+    box(3,4,32,17,B_BRICK);rect(4,5,31,16,B_FLOOR);
+    for(let y=5;y<=16;y++){T(14,y,B_BRICK);T(23,y,B_BRICK);}
+    paint(4,5,31,16,FL);for(let y=4;y<=17;y++){for(const x of[3,32])PT.push([(y0+y)*W+x0+x,WL]);}for(let x=3;x<=32;x++){PT.push([(y0+4)*W+x0+x,WL]);PT.push([(y0+17)*W+x0+x,WL]);}
+    for(let y=5;y<=16;y++){PT.push([(y0+y)*W+x0+14,WL]);PT.push([(y0+y)*W+x0+23,WL]);}
+    [[14,10],[23,10],[9,17],[18,17],[27,17],[18,4]].forEach(([a,b])=>door(a,b));
+    const L=[];[5,7,9,11].forEach(a=>{L.push([a,6,B_BARC],[a,9,B_BARC]);});[5,7].forEach(a=>L.push([a,14,B_WASH]));L.push([11,14,B_LAMP],[12,6,B_PLANT]);
+    [16,17,18,19].forEach(a=>L.push([a,6,B_SEATC],[a,8,B_SEATC]));L.push([16,12,B_BED],[17,12,B_BED],[20,12,B_SHOWER],[16,15,B_TATC],[18,15,B_TATC],[21,6,B_LAMP],[21,15,B_COMMODE]);
+    [25,27,29].forEach(a=>L.push([a,6,B_ARC]));[26,28].forEach(a=>L.push([a,14,B_GYMW]));L.push([25,10,B_SOFA],[26,10,B_SOFA],[29,10,B_TV],[27,12,B_TABLE],[30,15,B_PLANT]);
+    L.forEach(([a,b,v])=>furn(a,b,v));
+    rect(3,21,20,26,PATH);[6,10,14].forEach(a=>T(a,23,B_GAR));rect(18,18,19,h-2,PATH);rect(16,1,17,3,PATH);
+   }
+   const lab={x:x0+w/2,y:y0+0.5,text:name,neon:'#ffd54a'};labels.push(lab);
+   const price=villa?6000000:3000000;
+   plots.push({x:x0,y:y0,w,h,lab,id,fixed:price,tag:villa?'VILLA DE LUXE':'MANOIR DE LUXE',distFix:dist,prov:1,estate:1,estKind:kind});
+   EST.push({id,inner,w0:w,x:x0,y:y0,w:w,h:h+(villa?(shore-y0-h)+14:0),kind,paint:PT,under:UN});
+  };
+  // villas : on cherche la côte (la mer commence à y≈415) ; manoirs : une clairière dégagée dans les coins nord
+  const villaAt=(tx,inner,name,dist)=>{for(let dx=0;dx<=110;dx+=4)for(const sg of[1,-1]){const x0=tx+sg*dx;if(x0<4||x0+34>W-4)continue;
+    for(let y=380;y<420;y++){if(tile[y*W+x0+16]===WATER&&tile[(y-1)*W+x0+16]!==WATER){for(let g=0;g<=14;g++){const y0=y-27-g;if(tile[(y+12)*W+x0+16]===WATER&&tile[(y+9)*W+x0+13]===WATER&&tile[(y+9)*W+x0+21]===WATER&&clearR(x0,y0,34,27)){build('villa',x0,y0,34,27,inner,name,dist,y);return true;}}break;}}}return false;};
+  const manoirAt=(tx,ty,inner,name,dist)=>{for(let r=0;r<=200;r+=3)for(let a=0;a<=r;a+=3)for(const[dx,dy]of[[a,r-a],[-a,r-a],[a,-(r-a)],[-a,-(r-a)]]){const x0=tx+dx,y0=ty+dy;if(x0<4||y0<4||x0+36>W-4||y0+30>CITYH-4)continue;if(clearR(x0,y0,36,30)){build('manoir',x0,y0,36,30,inner,name,dist);return true;}}return false;};
+  const dirt=(sx,sy)=>{const N=W*H,prev=new Int32Array(N).fill(-2),q=[sy*W+sx];prev[sy*W+sx]=-1;let end=-1;
+   const okP=t=>t===GRASS||t===TREE||t===SAND||t===PATH;
+   for(let qi=0;qi<q.length&&qi<260000;qi++){const c=q[qi],x=c%W,y=(c/W)|0;if(tile[c]===ROAD){end=c;break;}
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!inB(nx,ny))continue;const n=ny*W+nx;if(prev[n]!==-2)continue;const t=tile[n];if(t!==ROAD&&!okP(t))continue;prev[n]=c;q.push(n);}}
+   if(end<0)return;let c=prev[end];while(c>=0&&prev[c]!==-1){const x=c%W,y=(c/W)|0;for(const[dx,dy]of[[0,0],[1,0],[0,1]]){const n=(y+dy)*W+x+dx;if(inB(x+dx,y+dy)&&(tile[n]===GRASS||tile[n]===TREE||tile[n]===SAND)){tile[n]=PATH;lane[n]=0;if(COCO)COCO[n]=0;}}c=prev[c];}};
+  const link=()=>{for(const e of EST){const gx=e.inner>0?e.x+e.w0:e.x-1;dirt(gx,e.y+13);}};
+  villaAt(70,1,'VILLA SKY POOL · SUD-OUEST','DOMAINE SUD-OUEST');villaAt(W-110,-1,'VILLA SKY POOL · SUD-EST','DOMAINE SUD-EST');
+  manoirAt(30,20,1,'MANOIR NEON CLUB · NORD-OUEST','DOMAINE NORD-OUEST');manoirAt(W-70,20,-1,'MANOIR NEON CLUB · NORD-EST','DOMAINE NORD-EST');
+  link();
+ }
  // ---- 6b. lisière de la ville : maisons de campagne en taches irrégulières qui s'effilochent avec la distance ----
  {const rr=rng(5150);
   for(let gy=2;gy<CITYH-2;gy+=7)for(let gx=2;gx<W-2;gx+=9){
@@ -1723,11 +1787,11 @@ function action(shift){STEALK=!!shift; // clavier : voler = Maj+Entrée (ou Maj+
  if(player.bike){dismountBike();return;}
  if(player.car&&player.car.boat){const cx=Math.floor(player.x),cy=Math.floor(player.y);let spot=null,bd=99;
   for(let oy=-2;oy<=2;oy++)for(let ox=-2;ox<=2;ox++){const x=cx+ox,y=cy+oy;if(!inB(x,y))continue;const t=tile[y*W+x];if(t===WATER||carSolid(t))continue;const v=ox*ox+oy*oy;if(v<bd){bd=v;spot={x,y};}}
-  const c=player.car;boats.push({x:player.x,y:player.y,heading:c.heading,speed:0,jet:c.jet,color:c.color,ai:false,turn:0});player.car=null;
+  const c=player.car;boats.push({x:player.x,y:player.y,heading:c.heading,speed:0,jet:c.jet,color:c.color,ai:false,turn:0,lock:c.lock});player.car=null;
   if(!spot){player.swim=true;toast('Tu plonges et tu nages !',2000);return;}
   player.x=spot.x+0.5;player.y=spot.y+0.5;return;}
- if(!player.car){const bt=nearestBoat(2.4);if(bt&&!nearestCar(1.7)){boats.splice(boats.indexOf(bt),1);if(bt.ai)crime(1,16,'Vol de bateau !');
-   player.car={heading:bt.heading,speed:0,color:bt.color,hp:100,boat:true,jet:bt.jet};player.x=bt.x;player.y=bt.y;toast(bt.jet?'Jet-ski ! Fonce sur la mer':'À la barre du bateau !');return;}}
+ if(!player.car){const bt=nearestBoat(2.4);if(!bt){const lb=nearestBoat(2.4,true);if(lb&&lb.lock!=null&&!nearestCar(1.7)){toast('🔒 Verrouillé : ce '+(lb.jet?'jet-ski':'bateau')+' appartient au domaine.',2600);return;}}if(bt&&!nearestCar(1.7)){boats.splice(boats.indexOf(bt),1);if(bt.ai)crime(1,16,'Vol de bateau !');
+   player.car={heading:bt.heading,speed:0,color:bt.color,hp:100,boat:true,jet:bt.jet,lock:bt.lock};player.x=bt.x;player.y=bt.y;toast(bt.jet?'Jet-ski ! Fonce sur la mer':'À la barre du bateau !');return;}}
  if(player.car){
   const cx=Math.floor(player.x),cy=Math.floor(player.y);let spot=null;
   for(const[ox,oy]of[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=cx+ox,y=cy+oy;if(!inB(x,y)||carSolid(tile[y*W+x]))continue;if(cars.some(c=>c.cx===x&&c.cy===y))continue;spot={x,y};if(pedWalk(tile[y*W+x]))break;}
@@ -4789,7 +4853,7 @@ const roofSet=new Set(),roofG=new Map();let roofVer=0;
 // un terrain acheté et aménagé (lit, cuisine, douche, porte, murs, 6 tôles) vaut un « toit à soi »
 var _phC={t:-1,v:false};
 function plotHome(){const n=Date.now();if(n-_phC.t<1500)return _phC.v;_phC.t=n;let ok=false;
- for(const id of ownedPlots){const p=plots[id];if(!p)continue;let bed=0,kit=0,sh=0,dr=0,wl=0,tl=0;
+ for(const id of ownedPlots){const p=plots[id];if(!p)continue;if(p.estate){ok=true;break;}let bed=0,kit=0,sh=0,dr=0,wl=0,tl=0;
   for(let y=p.y-1;y<=p.y+p.h;y++)for(let x=p.x-1;x<=p.x+p.w;x++){const k=y*W+x,t=tile[k];
    if(t===B_BED)bed++;else if(t===B_KITCHEN)kit++;else if(t===B_SHOWER)sh++;else if(t===B_DOOR)dr++;else if(t===B_BRICK||t===B_WOOD)wl++;
    if(roofSet.has(k))tl++;}
@@ -4799,7 +4863,11 @@ function roofCovered(x,y){if(!roofSet.size)return false;const k=Math.floor(y)*W+
 for(const p of plots){
  const d=districtAt(p.x+p.w/2,p.y+p.h/2),base=PLOT_BASE[d]||9000;
  p.dist=d;p.price=clamp(Math.round(base*(0.9+hash((p.x-OX)*7+1,(p.y-OY)*13+5)*0.2)/100)*100,5000,20000);if(p.fixed){p.dist=p.distFix||'KOH TALAY';p.price=p.fixed;}
- for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++)if(tile[y*W+x]===FREE)plotOf[y*W+x]=p.id;}
+ for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++)if(tile[y*W+x]===FREE||p.estate)plotOf[y*W+x]=p.id;}
+// domaines de luxe : peinture et dessous des meubles d'origine, puis instantané pour ne sauvegarder que les changements du joueur
+for(const e of EST){for(const[k,i]of e.paint)paintK[k]=i;for(const[k,t]of e.under)under[k]=t;
+ e.base=[];for(let y=e.y;y<e.y+e.h;y++)for(let x=e.x;x<e.x+e.w;x++){const k=y*W+x;if(inB(x,y))e.base.push([k,tile[k],under[k],paintK[k]]);}
+ for(let y=e.y;y<e.y+e.h;y++)for(let x=e.x;x<e.x+e.w;x++)if(inB(x,y)&&plotOf[y*W+x]<0)plotOf[y*W+x]=e.id;}
 const fmtB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ฿';
 function plotLabels(){for(const p of plots){if(!p.lab)continue;const o=ownedPlots.has(p.id),x=(!o&&typeof propAutre==='function')?propAutre('p'+p.id):null;
  p.lab.text=o?'MON TERRAIN'+((typeof PLN!=='undefined'&&PLN&&PLN[p.id]&&PLN[p.id].nat!=='libre')?' · '+NAT[PLN[p.id].nat].c.toUpperCase():''):x?'TERRAIN DE '+String(x.n).toUpperCase().slice(0,14):(p.tag?p.tag+' · ':'')+'À VENDRE '+fmtB(p.price);p.lab.neon=o?'#7dff7d':x?'#ff9d3a':'#ffd54a';}}
@@ -4844,7 +4912,7 @@ function tryBuildAt(tx,ty){
    if(!cov.length){toast('Il y a déjà du toit ici (ou hors de ton terrain)');return;}
    for(const[x,y]of cov){const kk=y*W+x;roofSet.add(kk);roofG.set(kk,k);}
    roofVer++;inv.roof--;refreshBuildBar();saveGame();toast('Toit posé (couvre jusqu’à 4 cases, comme 4 murs) — il disparaît quand tu es dessous',2800);return;}}
- const okBase=t===FREE||(FURN.has(b.t)&&t===B_FLOOR);
+ const okBase=t===FREE||(FURN.has(b.t)&&t===B_FLOOR)||(pl.estate&&(t===GRASS||t===SAND||t===PATH));
  if(!okBase){toast(t===B_FLOOR?'Seuls lampe, lit, canapé, table, plante, douche, cuisine, télé et garage vont sur un plancher':'On ne construit que sur un terrain libre (ou un plancher pour les meubles)');return;}
  if(carSolid(b.t)&&Math.floor(player.x)===tx&&Math.floor(player.y)===ty){toast('Tu es dessus !');return;}
  if(cars.some(c=>c.cx===tx&&c.cy===ty)){toast('Une voiture gêne');return;}
@@ -6802,14 +6870,16 @@ function drawNPCs(inV){
 }
 // ---------------- sauvegarde ----------------
 var NOSAVE=false;
+function estSave(){const o=[];for(const e of EST){if(!ownedPlots.has(e.id))continue;for(const[k,t,u,pp]of e.base){if(tile[k]!==t||under[k]!==u||paintK[k]!==pp||brot[k])o.push([k,tile[k],under[k],brot[k]|0,paintK[k]|0]);}}return o;}
 function saveGame(){if(NOSAVE)return;
  try{const b=[];for(const k of freeTiles){const t=tile[k];if(BLD_BY_T[t])b.push([k,t,under[k],brot[k]|0,paintK[k]|0]);}
-  const _sv=JSON.stringify(extraSave({W,money,jobs:jobsDone,inv,b,pl:[...ownedPlots],rf:[...roofSet],rg:[...roofG],nprog:npcs.map(n=>n.prog),has:player.has,ammo:player.ammo,stash:STASH,dol:DOLF|0,vest:player.vest|0}));localStorage.setItem(KEY,_sv);if(typeof cloudDirty==='function')cloudDirty(_sv);}catch(e){}
+  const _sv=JSON.stringify(extraSave({W,money,jobs:jobsDone,inv,b,ed:estSave(),pl:[...ownedPlots],rf:[...roofSet],rg:[...roofG],nprog:npcs.map(n=>n.prog),has:player.has,ammo:player.ammo,stash:STASH,dol:DOLF|0,vest:player.vest|0}));localStorage.setItem(KEY,_sv);if(typeof cloudDirty==='function')cloudDirty(_sv);}catch(e){}
 }
 (function loadGame(){
  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s)return;
   if(s.inv)inv=Object.assign(inv,s.inv);if(s.b)for(let[k,t,u,rr,pp]of s.b){const oW=s.W||226;if(oW!==W)k=migK(k,oW);if(tile[k]===FREE||tile[k]===B_FLOOR){under[k]=u||FREE;tile[k]=t;brot[k]=rr&3;paintK[k]=pp|0;paintTileMap(k%W,(k/W)|0);if(plotOf[k]>=0)ownedPlots.add(plotOf[k]);}}
   if(Array.isArray(s.pl))s.pl.forEach(i=>{if(plots[i])ownedPlots.add(i);});
+  if(Array.isArray(s.ed))for(const[k,t,u,rr,pp]of s.ed){if(k>=0&&k<W*H&&plotOf[k]>=0&&plots[plotOf[k]].estate){tile[k]=t;under[k]=u;brot[k]=rr&3;paintK[k]=pp|0;}}
   if(Array.isArray(s.rf)){const oW=s.W||226;for(let k of s.rf){if(oW!==W)k=migK(k,oW);if(plotOf[k]>=0)roofSet.add(k);}if(Array.isArray(s.rg))for(let[a,b]of s.rg){if(oW!==W){a=migK(a,oW);b=migK(b,oW);}if(roofSet.has(a))roofG.set(a,b);}roofVer++;}
   plotLabels();
   {const np=Array.isArray(s.nprog)?s.nprog:Array.isArray(s.prog)?s.prog:null;if(np)np.forEach((p,i)=>{if(npcs[i])npcs[i].prog=p|0;});}if(s.has)player.has=Object.assign({poing:1},s.has);if(s.ammo)player.ammo=s.ammo;if(s.stash)STASH=s.stash;if(s.dol)DOLF=1;if(s.vest)player.vest=s.vest;
@@ -9055,6 +9125,7 @@ function spawnBoats(){const cols=['#ffffff','#e84a5f','#2e86de','#f1c40f','#16a0
   for(let r=0;r<9&&!ok;r++)for(let dy=1.6;dy<=1.6+r&&!ok;dy+=1)for(const sg of[0,1,-1]){const x=d.x+ox0+sg*r+0.5,y=d.y+dy;
    if(boatWater(x,y)&&boatWater(x+1,y)&&boatWater(x-1,y)&&!boats.some(b=>!b.ai&&Math.hypot(b.x-x,b.y-y)<2.2)){ok={x,y};break;}}
   if(ok)boats.push({x:ok.x,y:ok.y,heading:Math.PI/2,speed:0,jet,color:jet?'#ffd000':'#ffffff',ai:false,turn:0});}});}
+for(const e of ESTB){if(boatWater(e.x,e.y))boats.push({x:e.x,y:e.y,heading:Math.PI/2,speed:0,jet:e.jet,color:e.color,ai:false,turn:0,lock:e.lock});}
 spawnBoats();
 function updateBoats(dt){for(const b of boats){if(!b.ai)continue;
  const want=b.jet?7:b.ferry?3.2:4.2;b.speed+=(want-b.speed)*Math.min(1,dt);b.turn-=dt;
@@ -9063,7 +9134,7 @@ function updateBoats(dt){for(const b of boats){if(!b.ai)continue;
  const ax=b.x+Math.cos(b.heading)*3,ay=b.y+Math.sin(b.heading)*3;if(!boatWater(ax,ay)){b.tgtH=b.heading+Math.PI*(0.6+Math.random()*0.5);b.speed*=0.9;}
  const nx=b.x+Math.cos(b.heading)*b.speed*dt,ny=b.y+Math.sin(b.heading)*b.speed*dt;if(boatWater(nx,ny)){b.x=nx;b.y=ny;}else b.heading+=Math.PI*dt;
  if(player.car&&player.car.boat){const d=Math.hypot(b.x-player.x,b.y-player.y);if(d<1.4&&d>0.01){b.x+=(b.x-player.x)/d*0.05;b.y+=(b.y-player.y)/d*0.05;}}}}
-function nearestBoat(r){let best=null,bd=r*r;for(const b of boats){const v=d2(b.x,b.y,player.x,player.y);if(v<bd){bd=v;best=b;}}return best;}
+function nearestBoat(r,any){let best=null,bd=r*r;for(const b of boats){if(b.lock!=null&&!any&&!ownedPlots.has(b.lock))continue;const v=d2(b.x,b.y,player.x,player.y);if(v<bd){bd=v;best=b;}}return best;}
 
 // ---- rivages arrondis : la limite eau / terre passe par les caractères, pas par les cases ----
 // Un champ lisse (interpolation bilinéaire des cases voisines) décide, caractère par caractère, ce qui est de l'eau ;
