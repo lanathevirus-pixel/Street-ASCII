@@ -56,9 +56,24 @@ function auth(req, url) {
 const vueUser = u => ({ uid: u.id, nom: u.nom, gid: u.gid || '' });
 
 // ---------------------------------------------------------------- monde persistant : gangs et influence
+const NPC_BASE = ['naga', 'lotus', 'lotus', 'tigres', 'tigres', 'tigres', null, 'naga', 'naga', 'lotus'];
+const NPC_N = { tigres: 'Tigres de Lumphini', lotus: 'Lotus Noir', naga: 'Naga du Fleuve' };
+const DN = ['Thonburi', 'Rattanakosin', 'Siam', 'Sukhumvit', 'Silom', 'Sathorn', 'Chatuchak', 'Bang Krachao', 'Bang Khun Thian', 'Yaowarat'];
+function warEvent(npc, base, names, dn, R) {
+  const d = Math.floor(R() * 10), m = npc[d];
+  if (base[d] && (m[base[d]] || 0) < 60) m[base[d]] = Math.min(60, (m[base[d]] || 0) + 4);
+  const ids = Object.keys(m).filter(k => m[k] > 0).sort((a, b) => m[b] - m[a]), def = ids[0] || null;
+  const pool = ['tigres', 'lotus', 'naga'].filter(g => g !== def), att = pool[Math.floor(R() * pool.length)];
+  if (!def) { m[att] = (m[att] || 0) + 25; return names[att] + ' s’installe à ' + dn(d) + '.'; }
+  const dl = 10 + Math.floor(R() * 12), was = m[att] || 0, dp = m[def];
+  m[att] = Math.min(120, was + dl); m[def] = Math.max(0, dp - Math.round(dl * 0.8));
+  if (m[att] > m[def] && was <= dp) return names[att] + ' prend ' + dn(d) + ' aux ' + names[def] + ' !';
+  return names[att] + ' attaque ' + dn(d) + ' (' + names[def] + ' résistent).';
+}
 function monde() {
   let w = store.get('world');
   if (!w) { w = { gangs: {}, infl: {}, decayT: now() }; store.set('world', w); }
+  if (!Array.isArray(w.npc) || w.npc.length !== 10) { w.npc = NPC_BASE.map(g => g ? { [g]: 60 } : {}); w.news = []; w.nid = 0; w.wars = []; store.set('world', w); }
   return w;
 }
 function decroit(w) {
@@ -71,7 +86,7 @@ function decroit(w) {
   }
   store.set('world', w); return true;
 }
-const vueMonde = (w, u) => ({ gangs: Object.fromEntries(Object.entries(w.gangs).map(([id, g]) => [id, { id, nom: g.nom, tag: g.tag, col: g.col, n: Object.keys(g.membres).length }])), infl: w.infl, me: u ? (u.gid || '') : '', uid: u ? u.id : '', props: w.props || {}, t: now() });
+const vueMonde = (w, u) => ({ gangs: Object.fromEntries(Object.entries(w.gangs).map(([id, g]) => [id, { id, nom: g.nom, tag: g.tag, col: g.col, n: Object.keys(g.membres).length }])), infl: w.infl, me: u ? (u.gid || '') : '', uid: u ? u.id : '', props: w.props || {}, t: now(), npc: w.npc, news: (w.news || []).slice(-6), wars: (w.wars || []).filter(x => x.until > now()), cai: (u && u.gid && w.gangs[u.gid]) ? (w.gangs[u.gid].caisse | 0) : 0, chef: !!(u && u.gid && w.gangs[u.gid] && w.gangs[u.gid].chef === u.id) });
 function quitterGang(u) {
   const w = monde(); const g = w.gangs[u.gid];
   if (g) {
@@ -131,7 +146,7 @@ async function api(req, res, url) {
   if (p === '/api/prop' && req.method === 'POST') {
     // propriété partagée : maisons (h<i>) et terrains (p<i>) ; le premier arrivé est propriétaire
     const w = monde(); w.props = w.props || {};
-    const ok = k => /^[hp]\d{1,3}$/.test(String(k));
+    const ok = k => /^[hp]\d{1,7}$/.test(String(k));
     const refus = [];
     for (const c of (Array.isArray(b.claim) ? b.claim.slice(0, 80) : [])) {
       if (!c || !ok(c.k)) continue;
@@ -200,8 +215,54 @@ async function api(req, res, url) {
     const pts = Math.max(8, Math.min(20, b.pts | 0 || RACKET_PTS));
     const m = w.infl[d] || (w.infl[d] = {});
     m[g.id] = Math.min(INF_MAX, (m[g.id] || 0) + pts);
+    if (NPC_N[b.att] && w.npc[d][b.att]) w.npc[d][b.att] = Math.max(0, w.npc[d][b.att] - 10);
     store.set('world', w);
     return json(res, 200, vueMonde(w, u));
+  }
+  if (p === '/api/gang/loss' && req.method === 'POST') {
+    const w = monde(); const g = w.gangs[u.gid]; const d = b.d | 0;
+    if (!g || d < 0 || d > 9) return json(res, 400, { err: 'Impossible.' });
+    if (!limite('loss:' + u.id, 1, 20000)) return json(res, 429, { err: 'Trop rapide.' });
+    const pts = Math.max(5, Math.min(15, b.pts | 0 || 10)), m = w.infl[d] || (w.infl[d] = {});
+    m[g.id] = Math.max(0, (m[g.id] || 0) - pts); if (!m[g.id]) delete m[g.id];
+    if (NPC_N[b.att]) w.npc[d][b.att] = Math.min(120, (w.npc[d][b.att] || 0) + pts);
+    store.set('world', w); return json(res, 200, vueMonde(w, u));
+  }
+  if (p === '/api/gang/caisse' && req.method === 'POST') {
+    const w = monde(); const g = w.gangs[u.gid]; if (!g) return json(res, 400, { err: 'Tu n’as pas de gang.' });
+    if (!limite('cai:' + u.id, 1, 3000)) return json(res, 429, { err: 'Trop rapide.' });
+    const amt = Math.round(+b.amt) || 0; if (amt < 1 || amt > 200000) return json(res, 400, { err: 'Montant invalide.' });
+    if (b.op === 'dep') g.caisse = Math.min(50_000_000, (g.caisse | 0) + amt);
+    else if (b.op === 'ret') { if (g.chef !== u.id) return json(res, 403, { err: 'Seul le chef retire de la caisse.' }); if ((g.caisse | 0) < amt) return json(res, 400, { err: 'Caisse insuffisante.' }); g.caisse -= amt; }
+    else return json(res, 400, { err: 'Impossible.' });
+    store.set('world', w); return json(res, 200, vueMonde(w, u));
+  }
+  if (p === '/api/gang/fort' && req.method === 'POST') {
+    const w = monde(); const g = w.gangs[u.gid]; const d = b.d | 0;
+    if (!g || d < 0 || d > 9) return json(res, 400, { err: 'Impossible.' });
+    if ((g.caisse | 0) < 1000) return json(res, 400, { err: 'La caisse ne contient pas 1000 ฿.' });
+    if (!limite('fort:' + u.id, 1, 5000)) return json(res, 429, { err: 'Trop rapide.' });
+    g.caisse -= 1000; const m = w.infl[d] || (w.infl[d] = {}); m[g.id] = Math.min(INF_MAX, (m[g.id] || 0) + 15);
+    store.set('world', w); return json(res, 200, vueMonde(w, u));
+  }
+  if (p === '/api/gang/war' && req.method === 'POST') {
+    const w = monde(); const g = w.gangs[u.gid]; const v = w.gangs[b.vs];
+    if (!g || !v || v.id === g.id) return json(res, 400, { err: 'Gang introuvable.' });
+    if (g.chef !== u.id) return json(res, 403, { err: 'Seul le chef déclare la guerre.' });
+    w.wars = (w.wars || []).filter(x => x.until > now());
+    if (w.wars.some(x => (x.a === g.id && x.b === v.id) || (x.a === v.id && x.b === g.id))) return json(res, 409, { err: 'Vous êtes déjà en guerre.' });
+    w.wars.push({ a: g.id, b: v.id, until: now() + 45 * 60000 });
+    w.news.push({ id: ++w.nid, txt: g.nom + ' déclare la guerre à ' + v.nom + ' !' }); w.news = w.news.slice(-12);
+    store.set('world', w); return json(res, 200, vueMonde(w, u));
+  }
+  if (p === '/api/gang/ko' && req.method === 'POST') {
+    const w = monde(); const g = w.gangs[u.gid]; const d = b.d | 0;
+    if (!g || d < 0 || d > 9 || !w.gangs[b.vic]) return json(res, 400, { err: 'Impossible.' });
+    if (!(w.wars || []).some(x => x.until > now() && ((x.a === g.id && x.b === b.vic) || (x.b === g.id && x.a === b.vic)))) return json(res, 403, { err: 'Pas en guerre.' });
+    if (!limite('ko:' + u.id, 1, 30000)) return json(res, 429, { err: 'Trop rapide.' });
+    const m = w.infl[d] || (w.infl[d] = {}); m[g.id] = Math.min(INF_MAX, (m[g.id] || 0) + 8);
+    if (m[b.vic]) { m[b.vic] = Math.max(0, m[b.vic] - 8); if (!m[b.vic]) delete m[b.vic]; }
+    store.set('world', w); return json(res, 200, vueMonde(w, u));
   }
   return json(res, 404, { err: 'inconnu' });
 }
@@ -271,6 +332,14 @@ setInterval(() => {
     for (const c of set) if (c.readyState === 1) c.send(out);
   }
 }, TICK);
+setInterval(() => {
+  try {
+    if (!wss.clients.size) return;                       // le monde ne bouge que si un joueur est connecté
+    const w = monde(); const t = warEvent(w.npc, NPC_BASE, NPC_N, i => DN[i], Math.random);
+    if (t) { w.news.push({ id: ++w.nid, txt: t }); w.news = w.news.slice(-12); }
+    w.wars = (w.wars || []).filter(x => x.until > now()); store.set('world', w);
+  } catch (e) {}
+}, 75000);
 setInterval(() => { for (const c of wss.clients) { c.budget = 80; if (!c.alive) { c.terminate(); continue; } c.alive = false; try { c.ping(); } catch (e) {} } }, 5000);
 
 // ---------------------------------------------------------------- démarrage / arrêt propre
