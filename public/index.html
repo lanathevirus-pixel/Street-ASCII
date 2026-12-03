@@ -1456,8 +1456,23 @@ function updateCar(c,dt){
 }
 
 // ---------------- IA passants ----------------
+function kidSuit(p,dt){
+ const g=p.guide;
+ if(peds.indexOf(g)<0){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);return true;}   // plus d'accompagnant : l'enfant n'est jamais seul
+ if(p.moving){p.t+=1.6*SPDK*NPCK*dt;if(p.t>=1){p.cx=p.nx;p.cy=p.ny;p.t=0;p.moving=false;}return true;}
+ const dx=g.cx-p.cx,dy=g.cy-p.cy,dm=Math.abs(dx)+Math.abs(dy);
+ if(dm>28){p.cx=p.nx=g.cx;p.cy=p.ny=g.cy;return true;}
+ if(dm<=2){p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);return true;}
+ const hz=Math.abs(dx)>Math.abs(dy),a=dx>0?1:3,b=dy>0?2:0;
+ for(const d of(hz?[a,b,(b+2)%4,(a+2)%4]:[b,a,(a+2)%4,(b+2)%4])){
+  const nx=p.cx+DX[d],ny=p.cy+DY[d];if(!inB(nx,ny))continue;
+  const k=ny*W+nx,tt=tile[k];if(!pedWalk(tt)||npcNoGo(k))continue;
+  const o=occ[k];if(o&&o!==p.id)continue;
+  p.dir=d;p.nx=nx;p.ny=ny;p.moving=true;p.t=0;break;}
+ return true;}
 function updatePed(p,dt){
  if(p.cust)return;
+ if(p.kid&&p.guide&&p.state==='walk'&&p!==CHAT&&!(p.halt>0)&&kidSuit(p,dt))return;
  if(p.flic){if(p.state==='down'){if(p.goon)return;p.timer-=dt;if(p.timer<=0){p.state='walk';p.timer=0;}return;}majFlic(p,dt);return;}
  // il nous emmène quelque part : il marche vers sa destination, pas vers nous
  if(p.lead){
@@ -1852,7 +1867,7 @@ function manage(){
  }
  cars=cars.filter(c=>!(c.kind==='wreck'&&d2(c.cx,c.cy,player.x,player.y)>60*60));
  for(const p of peds){if(p.target)continue;if(d2(p.cx,p.cy,player.x,player.y)>42*42){const s=findCell(t=>t===SIDE,16,32);if(s){p.cx=p.nx=s.x;p.cy=p.ny=s.y;p.t=0;p.moving=false;p.state='walk';}}}
- if(peds.length>90){const tg=peds.filter(p=>p.target||p.work);peds=peds.filter(p=>!(p.target||p.work)).slice(-Math.max(10,90-tg.length)).concat(tg);}
+ if(peds.length>90){const tg=peds.filter(p=>p.target||p.work||p.kid||p.esc);peds=peds.filter(p=>!(p.target||p.work||p.kid||p.esc)).slice(-Math.max(10,90-tg.length)).concat(tg);}
  const cops=cars.filter(c=>c.kind==='cop'),want=stars?Math.min(4,stars):1;
  if(cops.length<want){const p=findCell(roadCell,stars?16:20,stars?28:40);if(p){const c=addCar('cop',0,0,0,'#fff');placeCar(c,p);}}
  else if(!stars&&cops.length>1){const c=cops.find(c=>{const[x,y]=carPos(c);return!visible(x,y);});if(c)cars.splice(cars.indexOf(c),1);}
@@ -3073,7 +3088,8 @@ function personKey(o,d,fr,mv,down,hl){return`P|${STYLE==='net'?'N|':''}${o.flic?
 function tailleDe(o){
  if(!o)return 1;
  if(o.player)return LOOK.taille||1;
- if(o.kid||o.fam==='kid')return 0.68;
+ if(o.ne!==undefined&&(o.fam==='kid'||o.kid)){const a=Math.max(0,dayNow()-o.ne);return 0.42+0.48*Math.min(1,a/KID_ADULTE);}   // un enfant grandit avec les jours
+ if(o.kid||o.fam==='kid')return o.kidT||0.62;
  const T=o._tr||(o.id!==undefined?pTraits(o):null);
  return T&&T.taille?T.taille:1;}
 // ---- nageur : vu de dessus, bras en crawl, battement de jambes ----
@@ -5867,6 +5883,7 @@ function caracMenuTxt(p,key,i){const C=caracOf(p),P=aiPersona(p),a=C[key];return
 //  FAMILLE : s'installer à deux chez soi, puis avoir des enfants
 // =====================================================================
 let famille={conj:null,enfants:[],due:0,lastK:0};
+const KID_ADULTE=45,KID_PART=60;   // jours : taille adulte, puis départ du foyer
 const FAM_SEUIL=70,FAM_BAGUE=2500,FAM_MOIS=150,FAM_ENFANT=100;
 const aMaison=()=>!!(owned.size||LEASES.length||plotHome());
 function famMembres(){
@@ -5974,7 +5991,24 @@ function famEnfant(p){
    {label:'🚫 Très bien à deux',fn:()=>{famille.sansEnfant=true;save();
      toast(nm+' : « On est très bien tous les deux. »',3200);}}]);}
 // les charges de la famille tombent comme le loyer
+function famGrandir(){
+ if(!famille.enfants.length)return;
+ const d=dayNow(),part=[];
+ famille.enfants=famille.enfants.filter(k=>{if(k.ne!==undefined&&d-k.ne>=KID_PART){part.push(k);return false;}return true;});
+ if(!part.length)return;
+ if(!Array.isArray(famille.partis))famille.partis=[];
+ for(const k of part){famille.partis.push({nom:k.nom,sx:k.sx,j:d});
+  toast('🎓 '+k.nom+' a grandi et quitte la maison pour faire sa vie. Il (elle) passera te voir.',5200);}
+ inside=null;sfx('coin');save();}
+function famVisite(){
+ const P=famille.partis;if(!P||!P.length)return;
+ const m=Math.floor(dayNow()/MONTH);
+ if(famille.vm===m)return;famille.vm=m;
+ const k=P[Math.floor(Math.random()*P.length)];
+ if(Math.random()<0.6){const g=100+Math.floor(Math.random()*150);money+=g;pantry+=2;
+  toast('🏠 '+k.nom+' passe te voir et laisse '+g+' ฿ et de quoi manger.',4200);sfx('coin');save();}}
 function famCheck(){
+ ecoleTick(1/60);famGrandir();famVisite();
  if(!famille.conj)return;
  if(!Number.isFinite(famille.due))famille.due=dayNow()+MONTH;
  while(dayNow()>=famille.due){
@@ -6057,6 +6091,43 @@ function showTalk(title,html,btns){
  const bx=$('talkBtns');bx.innerHTML='';for(const b of btns){const e=document.createElement('button');e.innerHTML=b.label;e.onclick=()=>{if(!b.keep)closePanels();b.fn&&b.fn();};bx.appendChild(e);}
  closePanels();$('talkPanel').classList.add('open');
 }
+
+// ---- enfants PNJ : jamais seuls — avec un adulte, ou en bande d'enfants ----
+function kidPed(x,y,guide){
+ const k=addPed(x,y);if(!k)return null;
+ k.kid=1;k.kidT=0.5+Math.random()*0.2;k.bike=null;k.hat=false;k.work=0;
+ k.color=rnd(['#f0aa28','#3caa5a','#3c78dc','#b45ad2','#e8567a','#2bb6c9']);
+ if(guide){k.guide=guide;guide.esc=1;}
+ return k;}
+function spawnKids(){
+ const near=(p,n)=>findCellAt(p.x,p.y,t=>t===SIDE,0,6);
+ for(let i=0;i<7;i++){        // parent + 1 ou 2 enfants
+  const p=findCell(t=>t===SIDE,2,36,true);if(!p)continue;
+  const ad=addPed(p.x,p.y);ad.bike=null;
+  const n=1+(i%2);
+  for(let j=0;j<n;j++){const q=near(p)||p;kidPed(q.x,q.y,ad);}}
+ for(let i=0;i<4;i++){        // bande de 3 enfants, le premier mène
+  const p=findCell(t=>t===SIDE,2,36,true);if(!p)continue;
+  const ch=kidPed(p.x,p.y,null);if(!ch)continue;
+  for(let j=0;j<2;j++){const q=near(p)||p;kidPed(q.x,q.y,ch);}}}
+try{spawnKids();}catch(e){}
+
+// heures d'école : beaucoup plus d'enfants dans les rues (7 h-9 h et 15 h-17 h)
+let ecoleT=0;
+function ecoleOn(){const h=hour();return(h>=7&&h<9)||(h>=15&&h<17);}
+function ecoleTick(dt){
+ ecoleT-=dt;if(ecoleT>0)return;ecoleT=1.2;
+ const ex=peds.filter(p=>p.ecole);
+ if(ecoleOn()){
+  if(ex.length>=40)return;
+  const p=findCell(t=>t===SIDE,18,40,true);if(!p)return;
+  const bande=Math.random()<0.5;
+  if(bande){const ch=kidPed(p.x,p.y,null);if(!ch)return;ch.ecole=1;
+   for(let j=0;j<2+(Math.random()<0.5?1:0);j++){const q=findCellAt(p.x,p.y,t=>t===SIDE,0,5)||p;const k=kidPed(q.x,q.y,ch);if(k)k.ecole=1;}}
+  else{const ad=addPed(p.x,p.y);ad.bike=null;ad.ecole=1;
+   for(let j=0;j<1+(Math.random()<0.5?1:0);j++){const q=findCellAt(p.x,p.y,t=>t===SIDE,0,5)||p;const k=kidPed(q.x,q.y,ad);if(k)k.ecole=1;}}
+ }else if(ex.length){   // la cloche a sonné : ils rentrent, hors de vue
+  for(const p of ex){if(d2(p.cx,p.cy,player.x,player.y)>30*30){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);}}}}
 // =====================================================================
 //  RELATIONS & TÉLÉPHONE (façon Sims)
 // =====================================================================
