@@ -6415,12 +6415,14 @@ function renderContacts(){
   for(const u of PJ){const on=typeof NETP!=='undefined'&&NETP.some(q=>q.uid===u),nl=(typeof NETDM!=='undefined'&&NETDM[u]&&NETDM[u].nonLus)||0;
    h+='<div class="smsRow" data-u="'+u+'"><span class="sn"><b style="color:#7fd8ff">'+escX(PCONT[u])+'</b><span>'+(on?'<i style="color:#7dff7d">en ligne</i>':'<i style="color:#888">hors ligne</i>')+(nl?' · '+nl+' non lu(s)':'')+'</span></span></div>';}}
  h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:9px">'
-  +'<button id="cTaxi">\ud83d\ude95 Taxi</button><button id="cAgence">\ud83c\udfe2 Agence</button></div>';
+  +'<button id="cTaxi">\ud83d\ude95 Taxi</button><button id="cAgence">\ud83c\udfe2 Agence</button>'
+  +(typeof niran!=='undefined'&&niran.nf?'<button id="cPerso">'+(niran.play?'\ud83d\udd01 Reprendre '+((niran.stash&&niran.stash.name)||'mon personnage'):'\ud83c\udfae Jouer Niran')+'</button>':'')+'</div>';
  box.innerHTML=h;
  box.querySelectorAll('.smsRow[data-u]').forEach(r=>r.onclick=()=>{const u=r.dataset.u,q=NETP.find(p=>p.uid===u);if(q){closePanels();dmOuvre(q);}else toast('Ce joueur est hors ligne : les SMS arrivent quand vous êtes connectés en même temps.',3400);});
  box.querySelectorAll('.smsRow[data-i]').forEach(r=>r.onclick=()=>{const e=L[+r.dataset.i];
   smsThread(e);smsOpen=smsKeyOf(e);setMapTab('sms');});
  $('cTaxi').onclick=()=>{closePanels();callTaxiPhone();};
+ if($('cPerso'))$('cPerso').onclick=()=>niranJouer();
  $('cAgence').onclick=()=>{if(!agenceDoor){toast('Introuvable');return;}gpsTo({x:Math.floor(agenceDoor.x),y:Math.floor(agenceDoor.y),name:'Agence immobili\u00e8re'});setMapTab('map');};}
 // un seul téléphone : la carte est son écran d'accueil, le répertoire une de ses applis
 function phoneMenu(app){
