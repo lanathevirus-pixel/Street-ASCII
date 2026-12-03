@@ -3088,8 +3088,8 @@ function personKey(o,d,fr,mv,down,hl){return`P|${STYLE==='net'?'N|':''}${o.flic?
 function tailleDe(o){
  if(!o)return 1;
  if(o.player)return LOOK.taille||1;
- if(o.ne!==undefined&&(o.fam==='kid'||o.kid)){const a=Math.max(0,dayNow()-o.ne);return 0.42+0.48*Math.min(1,a/KID_ADULTE);}   // un enfant grandit avec les jours
- if(o.kid||o.fam==='kid')return o.kidT||0.62;
+ if(o.ne!==undefined&&(o.fam==='kid'||o.kid)){const a=Math.max(0,dayNow()-o.ne);return 0.5+0.42*Math.min(1,a/KID_ADULTE);}   // un enfant grandit avec les jours
+ if(o.kid||o.fam==='kid')return o.kidT||0.7;
  const T=o._tr||(o.id!==undefined?pTraits(o):null);
  return T&&T.taille?T.taille:1;}
 // ---- nageur : vu de dessus, bras en crawl, battement de jambes ----
@@ -6095,18 +6095,18 @@ function showTalk(title,html,btns){
 // ---- enfants PNJ : jamais seuls — avec un adulte, ou en bande d'enfants ----
 function kidPed(x,y,guide){
  const k=addPed(x,y);if(!k)return null;
- k.kid=1;k.kidT=0.5+Math.random()*0.2;k.bike=null;k.hat=false;k.work=0;
+ k.kid=1;k.kidT=0.58+Math.random()*0.2;k.bike=null;k.hat=false;k.work=0;
  k.color=rnd(['#f0aa28','#3caa5a','#3c78dc','#b45ad2','#e8567a','#2bb6c9']);
  if(guide){k.guide=guide;guide.esc=1;}
  return k;}
 function spawnKids(){
  const near=(p,n)=>findCellAt(p.x,p.y,t=>t===SIDE,0,6);
- for(let i=0;i<7;i++){        // parent + 1 ou 2 enfants
+ for(let i=0;i<16;i++){        // parent + 1 ou 2 enfants
   const p=findCell(t=>t===SIDE,2,36,true);if(!p)continue;
   const ad=addPed(p.x,p.y);ad.bike=null;
   const n=1+(i%2);
   for(let j=0;j<n;j++){const q=near(p)||p;kidPed(q.x,q.y,ad);}}
- for(let i=0;i<4;i++){        // bande de 3 enfants, le premier mène
+ for(let i=0;i<9;i++){        // bande de 3 enfants, le premier mène
   const p=findCell(t=>t===SIDE,2,36,true);if(!p)continue;
   const ch=kidPed(p.x,p.y,null);if(!ch)continue;
   for(let j=0;j<2;j++){const q=near(p)||p;kidPed(q.x,q.y,ch);}}}
