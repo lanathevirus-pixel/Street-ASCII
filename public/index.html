@@ -1536,7 +1536,7 @@ function updatePed(p,dt){
  if(p.moving){p.t+=sp*dt;if(p.t>=1){p.cx=p.nx;p.cy=p.ny;p.t=0;p.moving=false;}else return;}
  if(p.bike&&p.state==='walk')scootGarde(p,dt);
  const onCross=tile[p.cy*W+p.cx]===CROSS,o=[];
- for(let d=0;d<4;d++){const x=p.cx+DX[d],y=p.cy+DY[d];if(!inB(x,y))continue;const k=y*W+x,t=tile[k];if(!pedWalk(t)&&!(p.bike&&t===ROAD&&(p.scoot||isBridgeK(k)))||npcNoGo(k))continue;
+ for(let d=0;d<4;d++){const x=p.cx+DX[d],y=p.cy+DY[d];if(!inB(x,y))continue;const k=y*W+x,t=tile[k];if(!pedWalk(t)&&!(p.bike&&t===ROAD&&(p.scoot||isBridgeK(k)))||npcNoGo(k)||(p.bike&&plotOf[k]>=0))continue;
   if(p.scoot&&t===ROAD){ // scooter : sens de circulation, feux, jamais dans une voiture
    if(tile[p.cy*W+p.cx]===ROAD&&!(lane[p.cy*W+p.cx]&(1<<d)))continue;
    if(occ[k]&&occ[k]!==p.id)continue;
@@ -1567,7 +1567,7 @@ function scootRelance(p){
  for(const mind of[28,18]){
   for(let i=0;i<80;i++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2)),k=y*W+x;
    if(p.scoot?(tile[k]!==ROAD||!lane[k]):tile[k]!==SIDE)continue;
-   if(occ[k]||npcNoGo(k))continue;
+   if(occ[k]||npcNoGo(k)||plotOf[k]>=0)continue;   // jamais sur un terrain construit
    if(d2(x+.5,y+.5,player.x,player.y)<mind*mind)continue;
    p.cx=x;p.cy=y;p.nx=x;p.ny=y;p.t=0;p.moving=false;p.sw=0;p.anT=0;p.an={x,y};p.wait=0;return true;}}
  return false;}
@@ -1594,6 +1594,14 @@ function busted(){sfx('bust');
  setTimeout(()=>{if(!giver&&!job)newGiver(10,30);},2500);
 }
 
+
+// vélos et scooters ne vivent pas sur les trottoirs construits par le joueur : on les remet en rue
+let bikeCleanT=0;
+function bikeClean(dt){
+ bikeCleanT-=dt;if(bikeCleanT>0)return;bikeCleanT=2;
+ for(let i=bikes.length-1;i>=0;i--){const b=bikes[i];if(b.owned||b.mine||b.fixed)continue;
+  const k=Math.floor(b.y)*W+Math.floor(b.x);if(plotOf[k]>=0)bikes.splice(i,1);}
+ for(const p of peds){if(!p.bike||p.moving)continue;if(plotOf[p.cy*W+p.cx]>=0)scootRelance(p);}}
 // ---------------- joueur ----------------
 function footBlocked(x,y){
  for(const[ox,oy]of[[-.28,-.28],[.28,-.28],[-.28,.28],[.28,.28]]){const cx=Math.floor(x+ox),cy=Math.floor(y+oy);if(!inB(cx,cy)||(carSolid(tile[cy*W+cx])&&tile[cy*W+cx]!==B_POOL&&tile[cy*W+cx]!==WATER)||(typeof plotForbidden==='function'&&plotForbidden(cx,cy)))return true;}
@@ -6012,7 +6020,7 @@ function famVisite(){
  if(Math.random()<0.6){const g=100+Math.floor(Math.random()*150);money+=g;pantry+=2;
   toast('🏠 '+k.nom+' passe te voir et laisse '+g+' ฿ et de quoi manger.',4200);sfx('coin');save();}}
 function famCheck(){
- ecoleTick(1/60);famGrandir();famVisite();
+ bikeClean(1/60);ecoleTick(1/60);famGrandir();famVisite();
  if(!famille.conj)return;
  if(!Number.isFinite(famille.due))famille.due=dayNow()+MONTH;
  while(dayNow()>=famille.due){
