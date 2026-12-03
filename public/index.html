@@ -1472,6 +1472,7 @@ function kidSuit(p,dt){
  return true;}
 function updatePed(p,dt){
  if(p.cust)return;
+ if(p.nn){niranMarche(p,dt);return;}
  if(p.kid&&p.guide&&p.state==='walk'&&p!==CHAT&&!(p.halt>0)&&kidSuit(p,dt))return;
  if(p.flic){if(p.state==='down'){if(p.goon)return;p.timer-=dt;if(p.timer<=0){p.state='walk';p.timer=0;}return;}majFlic(p,dt);return;}
  // il nous emmène quelque part : il marche vers sa destination, pas vers nous
@@ -4586,6 +4587,7 @@ function drawMini(){
    mctx.fillStyle='#14d6e6';mctx.beginPath();mctx.arc(x,y,r,Math.PI/2,Math.PI*1.5);mctx.fill();mctx.fillStyle='#ffd21f';mctx.beginPath();mctx.arc(x,y,r,-Math.PI/2,Math.PI/2);mctx.fill();
    mctx.strokeStyle='#000';mctx.lineWidth=1.2;mctx.beginPath();mctx.arc(x,y,r,0,7);mctx.stroke();mctx.font='800 7px monospace';mctx.fillStyle='#000';mctx.fillText('L',x-1.5,y+0.5);}
   mctx.font='800 9px monospace';for(const L of labels)if(L.district){const[x,y]=TR(L.x,L.y);if(x<0||y<0||x>S||y>S)continue;mctx.lineWidth=3;mctx.strokeStyle='rgba(0,0,0,.7)';mctx.strokeText(L.text,x,y);mctx.fillStyle='#ffe27a';mctx.fillText(L.text,x,y);}}
+ if(niran.nf&&!niran.play){const q=niranPos();if(q){let[nx,ny]=TR(q.x,q.y);nx=clamp(nx,6,S-6);ny=clamp(ny,6,S-6);mctx.fillStyle='#ff9ec4';mctx.beginPath();mctx.arc(nx,ny,6,0,7);mctx.fill();mctx.strokeStyle='#000';mctx.lineWidth=1.2;mctx.stroke();mctx.font='800 8px monospace';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillStyle='#000';mctx.fillText('N',nx,ny+0.5);}}
  if(g){let[sx,sy]=TR(g.x+.5,g.y+.5);sx=clamp(sx,5,S-5);sy=clamp(sy,5,S-5);mctx.fillStyle=GPS_COL[g.kind];mctx.beginPath();mctx.arc(sx,sy,4.5,0,7);mctx.fill();mctx.strokeStyle='#000';mctx.lineWidth=1;mctx.stroke();}
  const a=WDIR(player.x,player.y,player.car?player.car.heading:ANG8[player.dir??2]);
  if(ROT){const[nx,ny]=TR(player.x,player.y-R*0.8);mctx.font='bold 10px sans-serif';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillStyle='#000';mctx.beginPath();mctx.arc(clamp(nx,8,S-8),clamp(ny,8,S-8),7,0,7);mctx.fill();mctx.fillStyle='#ff5050';mctx.fillText('N',clamp(nx,8,S-8),clamp(ny,8,S-8));}
@@ -5890,6 +5892,7 @@ function famMembres(){
  const L=[];
  if(famille.conj)L.push(Object.assign({fam:'conj'},famille.conj));
  famille.enfants.forEach((k,i)=>L.push(Object.assign({fam:'kid',idx:i},k)));
+ if(typeof niran!=='undefined'&&niran.nf&&!niran.play)L.push({fam:'frere',id:700002,nom:'Niran',sx:'m',col:'#2a2a34',hair:'#111111',sk:1});
  return L;}
 // le conjoint et les enfants peuplent le logement
 // des cases de sol libres, bien reparties : personne ne se retrouve dans un mur
@@ -5904,7 +5907,7 @@ function casesLibres(g,n){
   pts.push(libres[k]);}
  return pts;}
 function famPeople(b,g){
- const L=famMembres();if(!L.length)return[];
+ const L=famMembres().filter(m=>m.fam!=='frere'||(b&&b.house&&b.house.i===niran.home));if(!L.length)return[];
  const pts=casesLibres(g,L.length);
  return L.map((m,i)=>({id:m.id,ix:pts[i][0]+0.5,iy:pts[i][1]+0.5,
   cx:b.x+b.w/2,cy:b.y+b.h/2,color:m.col,hair:m.hair,sk:m.sk||0,inside:1,
@@ -5937,6 +5940,7 @@ function famPropose(e){
    {label:'Pas tout de suite'}]);}
 // les options de discussion propres à la famille
 function famExtra(p){
+ if(p.fam==='frere')return[['🎮 Jouer Niran',()=>niranJouer()],['🍽️ Dîner ensemble',()=>famDiner(p)]];
  return p.fam==='conj'
   ?[['🍽️ Dîner ensemble',()=>famDiner(p)],
     [famille.sansEnfant?'👶 Reparler d’un enfant':'👶 Vouloir un enfant',()=>famEnfant(p)],
@@ -5954,15 +5958,15 @@ function famSep(p){
   [{label:'Confirmer',fn:()=>{famille.conj=null;inside=null;toast('Vous vous séparez. La maison paraît grande.',3200);save();}},
    {label:'Annuler'}]);}
 function famMenu(p){
- const conj=p.fam==='conj',nm=p.nom||'?';
+ const conj=p.fam==='conj',fr=p.fam==='frere',nm=p.nom||'?';
  const sx=p.sx==='f'?'♀':'♂',col=sexCol(p.sx);
  const jours=conj?0:Math.max(0,dayNow()-(p.ne||0));
- showTalk((conj?'❤️ ':'🧒 ')+nm+' '+sx,
+ showTalk((conj?'❤️ ':fr?'🤝 ':'🧒 ')+nm+' '+sx,
   '<div style="display:flex;gap:9px;align-items:flex-start;margin-bottom:6px"><div>'+portraitTag(p,52)+'</div>'
   +'<div style="flex:1"><div style="font-weight:700;font-size:13px;color:'+col+'">'+nm+' '+sx+'</div>'
-  +'<div style="color:#8fa3bd;font-size:12px">'+(conj?'vit ici avec toi'
+  +'<div style="color:#8fa3bd;font-size:12px">'+(conj?'vit ici avec toi':fr?'ton frère · vit ici avec toi'
     :'ton enfant · '+(jours<2?'tout '+(p.sx==='f'?'petite':'petit'):jours+' jours'))+'</div></div></div>'
-  +(conj?'<span style="color:#8fa3bd">À deux, les repas sont prêts et la maison tient debout.'
+  +(fr?'<span style="color:#8fa3bd">« Salut, '+(mySex()==='f'?'petite sœur':'petit frère')+'. Ça fait du bien d’être à la maison. »</span>':conj?'<span style="color:#8fa3bd">À deux, les repas sont prêts et la maison tient debout.'
      +(famille.sansEnfant?'<br>Vous avez décidé de vivre à deux, sans enfant.':'')+'</span>'
         :'<span style="color:#8fa3bd">Il court partout. Un peu de temps ensemble fait du bien.</span>'),
   famExtra(p).map(x=>({label:x[0],fn:x[1]}))
@@ -8432,7 +8436,7 @@ function drawGarageFronts(inV){
 function extraSave(o){o.pc=PCONT;o.plk=PLK;o.pln=PLN;o.plw=PLWEEK;o.faim=Math.round(faim);o.pos=inside&&inside.door?{x:inside.door.x+.5,y:inside.door.y+.6}:{x:player.x,y:player.y};o.gang={me:GANG.me,gi:GANG.gi,day:GANG.day,pay:GANG.pay,cai:GANG.caisse|0};o.nv=(typeof NPCV!=='undefined')?NPCV:null;o.niran=niran;o.mar=famille.conj&&famille.conj.mar?1:0;o.pedrel=PEDREL;o.leases=LEASES;o.rel=npcs.map(n=>n.rel||null);o.pound=pound;o.mafia=mafiaRel;o.debt=debt;o.kidnap=kidnapT;o.vinv=vinv;o.bag=bag;o.bank=bank;o.lic=license;o.owned=[...owned];o.outfit=outfit;o.maxHp=player.maxHp;o.off=OFFER;o.hp=Math.max(1,Math.round(player.hp));o.deal={ok:deal.ok,on:deal.on};o.hyg=hygiene;o.pantry=pantry;o.sms=SMS;o.smsU=smsUnread;o.tds=tds.hired?1:0;o.fam=famille;o.prog=prog;o.met=metier;o.veh=vehSave();o.time=time;o.braqV=braqVide;o.butin=butin;return o;}
 var PL_PEND=null;
 function extraLoad(s){if(!s)return;if(s.pc&&typeof s.pc==='object')for(const k in s.pc)if(typeof s.pc[k]==='string')PCONT[String(k).slice(0,40)]=s.pc[k].slice(0,20);PL_PEND={plk:s.plk,pln:s.pln,plw:s.plw};if(isFinite(s.faim))faim=Math.max(0,Math.min(100,+s.faim));const OLDW=s.W&&s.W!==W?s.W:0,MO=OLDW?migOff(OLDW):[0,0];if(s.pos&&isFinite(s.pos.x)&&isFinite(s.pos.y)){player.x=+s.pos.x+MO[0];player.y=+s.pos.y+MO[1];}if(s.nv&&Array.isArray(s.nv)&&s.nv.length===10)NPCV=s.nv.map(m=>{const o={};if(m&&typeof m==='object')for(const k in m)if(['tigres','lotus','naga'].includes(k))o[k]=Math.max(0,Math.min(120,m[k]|0));return o;});
- if(s.gang&&typeof s.gang==='object'){GANG.caisse=Math.max(0,Math.min(1e7,s.gang.cai|0));if(typeof s.gang.pay==='number')GANG.pay=s.gang.pay;const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
+ if(s.gang&&typeof s.gang==='object'){GANG.caisse=Math.max(0,Math.min(1e7,s.gang.cai|0));if(typeof s.gang.pay==='number')GANG.pay=s.gang.pay;const m=s.gang.me;if(m&&typeof m.id==='string'&&typeof m.nom==='string'&&typeof m.tag==='string')GANG.me={id:m.id.slice(0,16),nom:m.nom.slice(0,16),tag:m.tag.slice(0,4),col:/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#ff3fb4'};if(s.gang.gi&&typeof s.gang.gi==='object')for(const k in s.gang.gi){const v=s.gang.gi[k]|0;if(+k>=0&&+k<10&&v>0)GANG.gi[k]=Math.min(200,v);}GANG.day=s.gang.day|0||-1;}if(s.niran&&typeof s.niran.st==='number'){niran.st=s.niran.st|0;niran.hist=Array.isArray(s.niran.hist)?s.niran.hist.slice(0,20):[];niran.ask=[];niran.nf=s.niran.nf?1:0;niran.home=s.niran.home==null?null:s.niran.home|0;niran.sortie=s.niran.sortie?1:0;if(niran.sortie&&!niran.nf)niran.nf=1;if(s.niran.play){niran.play=0;try{niranJouer(true);}catch(e){}}}if(s.pedrel)Object.assign(PEDREL,s.pedrel);if(Array.isArray(s.leases))LEASES=s.leases.filter(l=>l&&isFinite(l.i));else if(s.lease&&isFinite(s.lease.i))LEASES=[s.lease];if(Array.isArray(s.rel))s.rel.forEach((r,i)=>{if(r&&npcs[i])npcs[i].rel=r;});if(Array.isArray(s.pound)){pound.length=0;pound.push(...s.pound);}if(typeof s.mafia==='number')mafiaRel=s.mafia;if(typeof s.debt==='number')debt=s.debt;if(debt>0&&mafiaRel>-1)mafiaRel=-1;if(typeof s.kidnap==='number')kidnapT=s.kidnap;if(Array.isArray(s.vinv))vinv.push(...s.vinv);if(s.bag)Object.assign(bag,s.bag);bank=s.bank|0;license=!!s.lic;outfit=s.outfit||outfit;player.maxHp=s.maxHp||100;if(s.off&&typeof s.off==='object')OFFER=s.off;if(isFinite(s.hp))player.hp=Math.max(1,Math.min(player.maxHp||100,+s.hp));if(s.deal){deal.ok=!!s.deal.ok;deal.on=!!s.deal.on&&deal.ok;}if(typeof s.hyg==='number')hygiene=s.hyg;if(typeof s.pantry==='number')pantry=s.pantry;if(s.tds)tds.hired=true;if(s.met&&typeof s.met==='object')Object.assign(metier,s.met);if(s.prog&&typeof s.prog==='object'){prog=Object.assign({ch:0,faits:[],fini:false,vu:0},s.prog);if(!Array.isArray(prog.faits))prog.faits=[];}if(s.fam&&typeof s.fam==='object'){famille=Object.assign({conj:null,enfants:[],due:0,lastK:0,sansEnfant:false},s.fam);if(!Array.isArray(famille.enfants))famille.enfants=[];}if(s.sms&&typeof s.sms==='object'){Object.assign(SMS,s.sms);smsUnread=s.smsU|0;for(const k in SMS){const T=SMS[k];if(!Array.isArray(T.msgs))delete SMS[k];else T.msgs.forEach(m=>{if(m.mid>=smsMid)smsMid=m.mid+1;});}}
  if(typeof s.time==='number'&&s.time>0&&isFinite(s.time))time=s.time;
  vehLoad(s.veh,OLDW);
  PL_PEND.braqV=s.braqV;PL_PEND.butin=s.butin;
@@ -11161,15 +11165,68 @@ function niranMenu(){
  else h+='<div style="margin-bottom:8px"><b style="color:#ff9ec4">Piste actuelle</b> : '+NQ[niran.st].hint+'<br><span style="color:#8fa3bd;font-size:12px">'+NQ[niran.st].pointe+'</span></div>';
  niran.hist.slice().reverse().forEach(x=>{h+='<div style="margin:0 0 8px 0;opacity:.8;font-size:12px"><b style="color:#ffd54a">✔ '+x.t+'</b><br>'+x.c+'</div>';});
  h+='</div>';
- showTalk('🔎 Retrouver Niran ('+Math.min(niran.st,NQ.length)+'/'+NQ.length+')',h,[...(niranOn()?[{label:'📍 Marquer la piste',fn:()=>{const c=niranCible();if(c){gpsPin={x:c.x,y:c.y,name:c.name};routeFor='';toast('GPS : piste de Niran');}else toast('Interroge des passants pour avancer');}}]:[]),{label:'Fermer'}]);}
+ showTalk('🔎 Retrouver Niran ('+Math.min(niran.st,NQ.length)+'/'+NQ.length+')',h,[...(niran.nf?[{label:niran.play?'🔁 Reprendre mon personnage':'🎮 Jouer Niran',fn:()=>niranJouer()}]:[]),...(niranOn()?[{label:'📍 Marquer la piste',fn:()=>{const c=niranCible();if(c){gpsPin={x:c.x,y:c.y,name:c.name};routeFor='';toast('GPS : piste de Niran');}else toast('Interroge des passants pour avancer');}}]:[]),{label:'Fermer'}]);}
 function niranFin(){
  niran.hist.push({t:'L’entrepôt du port',c:'Tu as retrouvé Niran.'});niran.st=NQ.length;niran.ask=[];
- const gain=5000,rem=Math.min(debt,10000);money+=gain;debt-=rem;save();sfx('coin');
+ const gain=5000,rem=Math.min(debt,10000);money+=gain;debt-=rem;niran.sortie=1;save();sfx('coin');
+ toast('QUÊTE ACCOMPLIE · +'+gain.toLocaleString('fr-FR')+' ฿'+(rem?' · le Boss efface '+rem.toLocaleString('fr-FR')+' ฿ de ta dette':''),4600);
+ niranSortie();}
+// la porte de l'entrepot s'ouvre : Niran sort et vient a ta rencontre
+function niranSortie(){
+ const P=niranPort()||{x:Math.floor(player.x),y:Math.floor(player.y)};
+ const c=findCellAt(P.x,P.y,t=>pedWalk(t),0,4)||findCellAt(player.x,player.y,t=>pedWalk(t),3,6);
+ if(!c){niranAccueil();return;}
+ const p=addPed(c.x,c.y);p.nn=1;p.bike=null;p.hat=false;p.nom='Niran';p.sx='m';p.color='#2a2a34';p.hair='#111111';p.sk=1;p.t0=time;
+ toast('🚪 La porte de l’entrepôt s’ouvre… quelqu’un en sort.',3600);sfx('door');}
+function niranMarche(p,dt){
+ const d=Math.hypot(player.x-(p.cx+.5),player.y-(p.cy+.5));
+ if(time-(p.t0||time)>90||d>45){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);niranAccueil();return;}
+ if(d<(p.best||1e9)-0.5){p.best=d;p.bt=time;}
+ if(time-(p.bt||time)>5){const c=findCellAt(player.x,player.y,t=>pedWalk(t),2,3.5);if(c){p.cx=p.nx=c.x;p.cy=p.ny=c.y;p.moving=false;p.t=0;p.best=1e9;}else if(!niran.salue&&!document.querySelector('.panel.open')&&!inside){niran.salue=1;niranSalue(p);}p.bt=time;return;}   // bloqué par un obstacle : il rejoint
+ if(p.moving){p.t+=2.1*SPDK*NPCK*dt;if(p.t>=1){p.cx=p.nx;p.cy=p.ny;p.t=0;p.moving=false;}return;}
+ if(d<=2.3){p.dir=dir8(player.x-(p.cx+.5),player.y-(p.cy+.5));
+  if(!niran.salue&&!document.querySelector('.panel.open')&&!inside){niran.salue=1;niranSalue(p);}return;}
+ const dx=player.x-(p.cx+.5),dy=player.y-(p.cy+.5),hz=Math.abs(dx)>Math.abs(dy),a=dx>0?1:3,b=dy>0?2:0;
+ for(const q of(hz?[a,b,(b+2)%4,(a+2)%4]:[b,a,(a+2)%4,(b+2)%4])){
+  const nx=p.cx+DX[q],ny=p.cy+DY[q];if(!inB(nx,ny))continue;
+  const k=ny*W+nx,tt=tile[k];if(!pedWalk(tt)||npcNoGo(k))continue;
+  const o=occ[k];if(o&&o!==p.id)continue;
+  p.dir=q;p.nx=nx;p.ny=ny;p.moving=true;p.t=0;break;}}
+function niranSalue(p){
+ const sis=mySex()==='f';
  showTalk('🔎 NIRAN · Retrouvailles',
-  'Au fond de l’entrepôt, derrière des caisses, un homme maigre lève la tête. Le lotus noir sur son épaule, la même cicatrice au sourcil que toi.<br><br>'
-  +'« Je savais que tu viendrais, petit frère. »<br><br>Vous restez longtemps sans parler. Puis Niran sourit : « Viens. On rentre. »<br><br>'
-  +'<span style="color:#7dff7d">QUÊTE ACCOMPLIE · +'+gain.toLocaleString('fr-FR')+' ฿'+(rem?' · le Boss efface '+rem.toLocaleString('fr-FR')+' ฿ de ta dette':'')+'</span>',
-  [{label:'❤️ Rentrer'}]);}
+  'Niran s’arrête devant toi. Le lotus noir sur l’épaule, la même cicatrice au sourcil que toi. Il ouvre les bras.<br><br>'
+  +'« Je savais que tu viendrais, '+(sis?'petite sœur':'petit frère')+'. »<br><br>Vous restez longtemps sans parler. Puis il sourit : « Viens. On rentre. »',
+  [{label:'❤️ Rentrer ensemble',fn:()=>{const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);niranAccueil(true);}}]);}
+// Niran entre dans la famille : il vit dans une de tes maisons
+function niranAccueil(vu){
+ niran.nf=1;niran.salue=0;niranHomeTick(true);
+ toast(niran.home!=null?'🏠 Niran emménage chez toi. Il est marqué sur la minimap.':'🏠 Niran t’attend. Dès que tu auras une maison, il y vivra.',4600);
+ if(vu)sfx('coin');save();}
+function niranHomeB(){return niran.home==null?null:houses.find(h=>h.house&&h.house.i===niran.home)||null;}
+function niranHomeTick(force){
+ if(!niran.nf)return;
+ const b=niranHomeB();
+ if(b&&isHome(b))return;
+ niran.home=null;
+ const h=houses.find(h=>isHome(h));if(h)niran.home=h.house.i;
+ if(force&&niran.home!=null)toast('Niran vit désormais dans ta maison.',3000);}
+function niranPos(){
+ const b=niranHomeB();if(b)return{x:b.x+b.w/2,y:b.y+b.h/2};
+ const p=niranPort();return p?{x:p.x,y:p.y}:null;}
+// jouer Niran : meme argent, meme sac, un autre personnage
+const NIRAN_LOOK={fem:false,skin:1,hs:2,hairC:'#111111',bot:'pants',botC:'#2b3445',shoeC:'#1a1a1f',acc:0,accs:[],capC:'#2a2a34',raye:false,carrure:1.05,taille:1.04};
+function niranJouer(silent){
+ if(!niran.nf)return;
+ if(!niran.play){
+  niran.stash={look:{...LOOK},name:PNAME,outfit};
+  Object.assign(LOOK,NIRAN_LOOK);PNAME='Niran';outfit='#2a2a34';niran.play=1;
+  if(!silent){closePanels();inside=null;toast('🎮 Tu joues Niran. Même argent, même sac. (Carnet de Niran : reprendre ton personnage)',4200);}}
+ else{
+  const S=niran.stash;if(S){Object.assign(LOOK,S.look);PNAME=S.name;outfit=S.outfit;}
+  niran.play=0;niran.stash=null;
+  if(!silent){closePanels();inside=null;toast('Tu reprends ton personnage.',3000);}}
+ try{save();}catch(e){}}
 function niranPortScene(){
  if(niran.scene)return;niran.scene=1;
  showTalk('🔎 L’entrepôt du port',
@@ -11177,8 +11234,9 @@ function niranPortScene(){
   [{label:'👊 Forcer le passage (−30 ♥)',fn:()=>{player.hp=Math.max(5,player.hp-30);niran.scene=0;sfx('hit');niranFin();}},
    {label:'💰 Les payer — 1 000 ฿',fn:()=>{if(money<1000){toast('Pas assez d’argent (1 000 ฿)');niran.scene=0;return;}money-=1000;niran.scene=0;niranFin();}},
    {label:'Revenir plus tard',fn:()=>{niran.scene=0;niran.skip=time+60;}}]);}
-var niranT=0;
+var niranT=0,niranH=0;
 function niranTick(dt){
+ niranH-=dt;if(niranH<=0){niranH=3;niranHomeTick(true);}
  if(!niranOn()||inside||CHAT)return;
  niranT-=dt;if(niranT>0)return;niranT=0.5;
  const Q=NQ[niran.st];if(!Q)return;
