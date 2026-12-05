@@ -268,12 +268,23 @@ async function api(req, res, url) {
 }
 
 // ---------------------------------------------------------------- HTTP
+const ITCH_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*(itch\.zone|itch\.io|hwcdn\.net)$/i;
+const EXTRA_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').filter(Boolean);
 const TYPES = { '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer(async (req, res) => {
   let url; try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   const p = url.pathname;
   try {
-    if (p.startsWith('/api/')) return await api(req, res, url);
+    if (p.startsWith('/api/')) {
+      // CORS : le jeu hébergé sur itch.io (autre origine) appelle cette API avec un jeton Bearer (pas de cookie)
+      const o = req.headers.origin;
+      if (o && (ITCH_ORIGIN.test(o) || EXTRA_ORIGINS.includes(o))) {
+        res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+      }
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+      return await api(req, res, url);
+    }
     if (p === '/healthz') { res.writeHead(200); return res.end('ok'); }
     if (p === '/count') {
       const salles = {};
