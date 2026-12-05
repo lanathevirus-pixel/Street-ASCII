@@ -79,11 +79,13 @@ function walk(n){
 }
 document.addEventListener('DOMContentLoaded',function(){walk(document.documentElement);document.title=tr(document.title);mkBtn();});
 function mkBtn(){
- var b=document.createElement('button');b.id='langBtn';b.textContent=lang==='fr'?'🇬🇧EN':'🇫🇷FR';b.title=lang==='fr'?'English version':'Version française';
- b.style.cssText='margin:0 4px 0 4px;font:bold 12px monospace;padding:4px 5px;background:#1a1f33;color:#ffd000;border:2px solid #ffd000;border-radius:6px;cursor:pointer;flex:none;white-space:nowrap';
- b.onclick=function(e){e.stopPropagation();window.__setLang(lang==='fr'?'en':'fr');};
- var t=document.querySelector('header .title');if(t){t.style.whiteSpace='nowrap';t.style.flex='none';t.style.fontSize='15px';}
- if(t&&t.parentNode)t.parentNode.insertBefore(b,t.nextSibling);else{b.style.position='fixed';b.style.left='6px';b.style.top='6px';b.style.zIndex=99999;document.body.appendChild(b);}
+ var FRs='<svg viewBox="0 0 30 20" width="27" height="18" style="display:block"><rect width="10" height="20" fill="#0055a4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ef4135"/></svg>';
+ var UKs='<svg viewBox="0 0 60 40" width="27" height="18" style="display:block"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="8"/></svg>';
+ var b=document.createElement('button');b.id='langBtn';b.innerHTML=lang==='fr'?FRs:UKs;b.setAttribute('aria-label',lang==='fr'?'Passer en anglais':'Switch to French');b.title=lang==='fr'?'Français · cliquer pour l\'anglais':'English · click for French';
+ b.style.cssText='display:inline-block;vertical-align:middle;margin:0 0 0 6px;padding:2px;background:none;border:1px solid #ffd000;border-radius:4px;cursor:pointer;line-height:0';
+ b.onclick=function(e){e.stopPropagation();e.preventDefault();window.__setLang(lang==='fr'?'en':'fr');};
+ var t=document.querySelector('header .title');
+ if(t){t.style.whiteSpace='nowrap';t.appendChild(b);}else{b.style.position='fixed';b.style.left='6px';b.style.top='6px';b.style.zIndex=99999;document.body.appendChild(b);}
 }
 })();
 
