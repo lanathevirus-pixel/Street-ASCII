@@ -6,7 +6,7 @@ const store = require('./store');
 const PORT = process.env.PORT || 8080;
 const PUB = path.join(__dirname, 'public');
 const INDEX = path.join(PUB, 'index.html');
-const MAX_ROOM = 24, MAX_MSG = 4096, TICK = 90;
+const MAX_ROOM = 100, NEAR = 30, MAX_MSG = 4096, TICK = 90;
 const NPC_TAGS = ['TIG', 'LOT', 'NAG'], NPC_NOMS = ['tigres de lumphini', 'lotus noir', 'naga du fleuve'];
 const RACKET_PTS = 12, INF_MAX = 250, INF_CD = 20000, DECAY_H = 3, SESSION_J = 120;
 
@@ -339,8 +339,21 @@ setInterval(() => {
     const peers = [];
     for (const c of set) if (c.state) peers.push({ id: c.id, presence: c.state });
     if (!peers.length) continue;
-    const out = JSON.stringify({ t: 'peers', peers });
-    for (const c of set) if (c.readyState === 1) c.send(out);
+    if (peers.length <= NEAR) {                           // petite salle : tout le monde voit tout le monde
+      const out = JSON.stringify({ t: 'peers', peers });
+      for (const c of set) if (c.readyState === 1) c.send(out);
+      continue;
+    }
+    // grande salle (jusqu'à MAX_ROOM) : chacun reçoit soi-même + les NEAR joueurs les plus proches
+    for (const c of set) {
+      if (c.readyState !== 1) continue;
+      const me = c.state, mx = me && +me.x || 0, my = me && +me.y || 0;
+      const near = peers.filter(q => q.id !== c.id)
+        .map(q => { const dx = (+q.presence.x || 0) - mx, dy = (+q.presence.y || 0) - my; return [dx * dx + dy * dy, q]; })
+        .sort((a, b) => a[0] - b[0]).slice(0, NEAR).map(a => a[1]);
+      if (me) near.push({ id: c.id, presence: me });
+      c.send(JSON.stringify({ t: 'peers', peers: near }));
+    }
   }
 }, TICK);
 setInterval(() => {
