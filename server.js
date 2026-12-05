@@ -270,6 +270,7 @@ async function api(req, res, url) {
 // ---------------------------------------------------------------- HTTP
 const ITCH_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*(itch\.zone|itch\.io|hwcdn\.net)$/i;
 const EXTRA_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').filter(Boolean);
+const ITCH_PAGE = process.env.ITCH_PAGE || 'https://ltvtuber.itch.io/street-ascii';
 const TYPES = { '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer(async (req, res) => {
   let url; try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
@@ -300,6 +301,8 @@ const srv = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(stat)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' }); res.end(d);
     });
     if (p === '/' || p.startsWith('/index')) {
+      // le jeu est vendu sur itch.io : la page publique renvoie vers la boutique (FREE_PLAY=1 la rend de nouveau jouable ici)
+      if (!process.env.FREE_PLAY) { res.writeHead(302, { Location: ITCH_PAGE, 'Cache-Control': 'no-cache' }); return res.end(); }
       return fs.readFile(INDEX, (e, d) => {
         if (e) { res.writeHead(500); return res.end('index manquant'); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d);
