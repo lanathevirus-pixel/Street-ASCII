@@ -9143,8 +9143,8 @@ function demoPitch(fin){
  const old=document.getElementById('demoPitch');if(old)old.remove();
  const FR=demoFR(),o=document.createElement('div');o.id='demoPitch';
  o.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(5,7,15,.94);display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Mono",monospace;color:#e8ecf6';
- const L=FR?['Jeu illimité, sans chrono','Multijoueur : jusqu’à 100 joueurs par rue, parties privées entre amis','Gangs, guerres de territoires et quartiers qui rapportent','Compte en ligne : ta partie te suit sur tous tes appareils','Le quartier rouge, les clubs et le marché noir (18+)']
-  :['Unlimited play, no timer','Multiplayer: up to 100 players per street, private games with friends','Gangs, turf wars and districts that pay out','Online account: your game follows you on every device','The red-light district, clubs and black market (18+)'];
+ const L=FR?['Jeu illimité, sans chrono','Multijoueur : jusqu’à 100 joueurs en ligne, parties privées entre amis','Gangs, guerres de territoires et quartiers qui rapportent','Compte en ligne : ta partie te suit sur tous tes appareils','Le quartier rouge, les clubs et le marché noir (18+)']
+  :['Unlimited play, no timer','Multiplayer: up to 100 players online, private games with friends','Gangs, turf wars and districts that pay out','Online account: your game follows you on every device','The red-light district, clubs and black market (18+)'];
  const s=Math.max(0,Math.ceil(DEMO_LIM-DEMO_T));
  const titre=fin?(FR?'FIN DE LA DÉMO':'END OF THE DEMO'):(FR?'VERSION DÉMO':'DEMO VERSION');
  const intro=fin?(FR?'Tes '+Math.round(DEMO_LIM/60)+' minutes à Krung Thep sont écoulées. La suite t’attend dans la version complète :':'Your '+Math.round(DEMO_LIM/60)+' minutes in Krung Thep are up. The rest is waiting in the full version:')
