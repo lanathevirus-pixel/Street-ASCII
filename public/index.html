@@ -407,7 +407,7 @@ window.addEventListener('error',function(e){try{var d=document.getElementById('_
 <script>
 /* Bouton « Soutenir la créatrice » : le lien se règle sur le serveur (variable SUPPORT_URL), sans toucher au jeu. */
 (function(){
- if(window.claude||!/^https?:$/.test(location.protocol))return;
+ if(window.SA_DEMO||window.claude||!/^https?:$/.test(location.protocol))return;
  function go(){fetch('/api/config').then(function(r){return r.json();}).then(function(j){
   var s=j&&j.support,b=document.getElementById('supportBtn');if(!s||!b)return;
   b.textContent='\u{1F496} '+s.label;b.style.display='';
@@ -420,7 +420,7 @@ window.addEventListener('error',function(e){try{var d=document.getElementById('_
 /* Comptes : hors Claude, le jeu hébergé peut sauvegarder ta partie sur le serveur (base permanente). */
 window.SA_ACC={tok:'',nom:'',uid:'',on:false,api:false};
 (function(){
- if(window.claude||!/^https?:$/.test(location.protocol))return;
+ if(window.SA_DEMO||window.claude||!/^https?:$/.test(location.protocol))return;
  var A=window.SA_ACC;
  function xhr(m,u,b,t){try{var x=new XMLHttpRequest();x.open(m,u,false);x.setRequestHeader('Content-Type','application/json');if(t)x.setRequestHeader('Authorization','Bearer '+t);x.send(b?JSON.stringify(b):null);var j=null;try{j=JSON.parse(x.responseText);}catch(e){}return{s:x.status,j:j};}catch(e){return{s:0,j:null};}}
  var p=xhr('GET','/api/ping');if(p.s!==200||!p.j||!p.j.acc)return;
@@ -6706,6 +6706,7 @@ function tdsTick(dt){
  tds.cd-=dt;if(tds.cd>0)return;
  tds.cd=99;tdsOffer();}
 function workerMenu(p){
+ if(DEMO){demoLock('Le quartier rouge','The red-light district');return;}
  const nm=pedName(p),P=aiPersona(p),K=P.part(0),fem=pedSex(p)==='f';
  const opts=[['💆 Massage traditionnel — 300 ฿',300,25,-6],
              ['💋 Un moment ensemble — 600 ฿',600,50,-14]];
@@ -7640,8 +7641,11 @@ const THEMES={
 };
 const OBJ_LABEL={'$':'CAISSE',X:'PARIER',Z:'ACHETER',Q:'BOIRE',A:'JOUER',G:'MUSCU',K:'BANQUE',R:'CHAMBRE',H:'SOIGNER',P:'AMENDES',L:'LICENCE',E:'FILM',M:'LAVER',N:'TATOUAGE',B:'DORMIR',F:'MANGER',T:'TÉLÉ',W:'TENUE',V:'ACHETER',Y:'LOGEMENTS','/':'DOUCHE','?':'CUISINE','{':'SCÈNE',I:'OFFRANDE',S:'S\'ASSEOIR',U:'BILLETS',C:'MATCH',J:'MARIAGE',D:'COFFRE'};
 const LMNOM={HYPERMARCHE:'LOTUS’S',PARAGON:'SIAM PARAGON',GARE:'HUA LAMPHONG',MBK:'MBK CENTER',STADE:'STADE NATIONAL',WAT:'WAT ARUN',PALAIS:'GRAND PALAIS'};
-function enterBuilding(d){sfx('door');
+function enterBuilding(d){
  const b=d.b,type=bType(b);
+ if(DEMO&&type==='COFFEE SHOP'){demoLock('Le coffee shop','The coffee shop');return;}
+ if(DEMO&&(type==='STRIP CLUB'||(type!=='house'&&b&&inRed(b.x+b.w/2,b.y+b.h/2)))){demoLock('Le quartier rouge et les strip clubs','The red-light district and strip clubs');return;}
+ sfx('door');
  if(stars>0&&type!=='POLICE'&&type!=='GARAGE'&&type!=='LAVERIE'&&type!=='WAT'&&type!=='WAT PHO'&&type!=='PALAIS'){toast('Pas avec la police aux trousses !');return;}
  if(!estOuvert(type)){toast(messageFerme(type),3400);sfx('fail');return;}
  if(type==='house'&&typeof propAutre==='function'){const po=propAutre('h'+b.house.i);if(po){toast('C’est la propriété de '+po.n+' : porte verrouillée.',3000);sfx('fail');return;}}
@@ -9105,9 +9109,67 @@ function renderInv(){
 }
 // ---------------- boucle ----------------
 let lastT=performance.now(),acc=0,bfsT=0,hudT=0;
+// ================= DÉMO itch.io =================
+// Actif seulement si la page pose window.SA_DEMO (voir build-demo.js) : la version complète n'est pas touchée.
+// Démo : solo, sans compte ni serveur, temps de jeu limité ; quartier rouge, strip clubs, coffee shop,
+// marché noir, gangs et multijoueur sont réservés à la version complète.
+var DEMO=!!window.SA_DEMO,DEMO_CFG=window.SA_DEMO||{},DEMO_OVER=false,DEMO_T=0,DEMO_SV=0,DEMO_LK=0,DEMO_BS='';
+var DEMO_LIM=(+DEMO_CFG.min||30)*60,DEMO_URL=DEMO_CFG.url||'https://ltvtuber.itch.io/street-ascii';
+if(DEMO){try{DEMO_T=+localStorage.getItem('street-ascii-demo-t')||0;}catch(e){}}
+function demoFR(){return window.__lang==='fr';}
+function demoLock(fr,en){const n=performance.now();if(n-DEMO_LK<1500)return;DEMO_LK=n;
+ toast('🔒 '+(demoFR()?fr+' : réservé à la version complète':en+': full version only'),3400);sfx('fail');}
+function demoSaveT(){try{localStorage.setItem('street-ascii-demo-t',String(Math.round(DEMO_T)));}catch(e){}}
+function demoBadge(){
+ let b=document.getElementById('demoBadge');
+ if(!b){b=document.createElement('button');b.id='demoBadge';
+  b.style.cssText='display:inline-block;vertical-align:middle;margin:0 0 0 8px;padding:3px 9px;font:700 12px "IBM Plex Mono",monospace;color:#14061a;background:#ffd000;border:0;border-radius:10px;cursor:pointer;box-shadow:0 0 10px #ffd00066;white-space:nowrap';
+  b.onclick=e=>{e.stopPropagation();demoPitch(false);};
+  const t=document.querySelector('header .title');
+  if(t)t.appendChild(b);else{b.style.position='fixed';b.style.top='6px';b.style.left='50%';b.style.transform='translateX(-50%)';b.style.zIndex=9000;document.body.appendChild(b);}}
+ const s=Math.max(0,Math.ceil(DEMO_LIM-DEMO_T)),txt=(demoFR()?'DÉMO ':'DEMO ')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ if(txt!==DEMO_BS){DEMO_BS=txt;b.textContent=txt;}}
+function demoTick(dt){
+ if(DEMO_OVER||!(dt>0))return;
+ DEMO_T+=dt;DEMO_SV+=dt;if(DEMO_SV>5){DEMO_SV=0;demoSaveT();}
+ demoBadge();
+ if(DEMO_T>=DEMO_LIM)demoFin();}
+function demoFin(){DEMO_OVER=true;DEMO_T=DEMO_LIM;demoSaveT();try{save();}catch(e){}try{closePanels();}catch(e){}demoBadge();demoPitch(true);}
+function demoReset(){
+ if(!confirm(demoFR()?'Recommencer la démo depuis le début ? Ta partie de démo sera effacée.':'Restart the demo from the beginning? Your demo save will be erased.'))return;
+ try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=='street-ascii-lang'&&(/^street-ascii/.test(k)||/^sa-/.test(k)))ks.push(k);}ks.forEach(k=>localStorage.removeItem(k));}catch(e){}
+ location.reload();}
+function demoPitch(fin){
+ const old=document.getElementById('demoPitch');if(old)old.remove();
+ const FR=demoFR(),o=document.createElement('div');o.id='demoPitch';
+ o.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(5,7,15,.94);display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Mono",monospace;color:#e8ecf6';
+ const L=FR?['Jeu illimité, sans chrono','Multijoueur : jusqu’à 100 joueurs par rue, parties privées entre amis','Gangs, guerres de territoires et quartiers qui rapportent','Compte en ligne : ta partie te suit sur tous tes appareils','Le quartier rouge, les clubs et le marché noir (18+)']
+  :['Unlimited play, no timer','Multiplayer: up to 100 players per street, private games with friends','Gangs, turf wars and districts that pay out','Online account: your game follows you on every device','The red-light district, clubs and black market (18+)'];
+ const s=Math.max(0,Math.ceil(DEMO_LIM-DEMO_T));
+ const titre=fin?(FR?'FIN DE LA DÉMO':'END OF THE DEMO'):(FR?'VERSION DÉMO':'DEMO VERSION');
+ const intro=fin?(FR?'Tes '+Math.round(DEMO_LIM/60)+' minutes à Krung Thep sont écoulées. La suite t’attend dans la version complète :':'Your '+Math.round(DEMO_LIM/60)+' minutes in Krung Thep are up. The rest is waiting in the full version:')
+  :(FR?'Il te reste <b>'+Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+'</b> de jeu. La version complète, c’est aussi :':'You have <b>'+Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+'</b> of play left. The full version also has:');
+ const bt='width:100%;padding:11px;margin-top:8px;border-radius:8px;font:700 14px monospace;cursor:pointer;';
+ o.innerHTML='<div style="width:min(420px,92vw);max-height:92vh;overflow:auto;padding:22px;border:1px solid #2b3144;border-radius:14px;background:#0b1020;text-align:center">'
+  +'<div style="font:700 28px monospace;letter-spacing:3px">STREET<span style="color:#ff3fb4;text-shadow:0 0 14px #ff3fb4">ASCII</span></div>'
+  +'<div style="margin:4px 0 12px;color:#ffd000;font:700 15px monospace;letter-spacing:2px">'+titre+'</div>'
+  +'<div style="font-size:13px;color:#c9d3e6;margin-bottom:10px">'+intro+'</div>'
+  +'<ul style="text-align:left;margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.55;color:#e8ecf6">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul>'
+  +'<button id="dpBuy" style="'+bt+'background:#ff3fb4;color:#14061a;border:0">🛒 '+(FR?'Obtenir la version complète':'Get the full version')+'</button>'
+  +(fin?'<button id="dpReset" style="'+bt+'background:#13203a;color:#9ad7ff;border:1px solid #2b3144">'+(FR?'Recommencer la démo':'Restart the demo')+'</button>'
+       :'<button id="dpBack" style="'+bt+'background:#13203a;color:#9ad7ff;border:1px solid #2b3144">'+(FR?'Continuer à jouer':'Keep playing')+'</button>')
+  +'</div>';
+ document.body.appendChild(o);
+ ['keydown','keyup'].forEach(k=>o.addEventListener(k,e=>e.stopPropagation()));
+ o.querySelector('#dpBuy').onclick=e=>{e.stopPropagation();window.open(DEMO_URL,'_blank','noopener');};
+ const r=o.querySelector('#dpReset');if(r)r.onclick=e=>{e.stopPropagation();demoReset();};
+ const k=o.querySelector('#dpBack');if(k)k.onclick=e=>{e.stopPropagation();o.remove();};}
+if(DEMO)setTimeout(()=>{try{demoBadge();if(DEMO_T<DEMO_LIM)toast(demoFR()?'🎮 Version démo : '+Math.round(DEMO_LIM/60)+' minutes de jeu. Touche le badge DÉMO pour voir la version complète.':'🎮 Demo version: '+Math.round(DEMO_LIM/60)+' minutes of play. Tap the DEMO badge to see the full version.',5200);}catch(e){}},3500);
+// ================= fin DÉMO =================
+
 function loop(now){
  MSB=7;decorWarmOnce();
- if(SLEEPING||$('mapPanel').classList.contains('open')){lastT=now;requestAnimationFrame(loop);return;}
+ if(SLEEPING||DEMO_OVER||$('mapPanel').classList.contains('open')){lastT=now;requestAnimationFrame(loop);return;}
  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;time+=dt;
  // qualité adaptative de la 3D : si l'appareil peine (< 26 images/s), on grossit un peu les caractères ; s'il est à l'aise, on revient au plus fin
  {const rd=Math.min(0.25,(now-(loop.pn||now))/1000);loop.pn=now;loop.aa=(loop.aa||0)+rd;loop.an=(loop.an||0)+1;
@@ -9124,6 +9186,7 @@ function loop(now){
  if(kidnapT>0&&!inside&&!taxiRide){kidnapT-=dt;if(kidnapT<=0){kidnap();requestAnimationFrame(loop);return;}}
  if(stars>0&&!player.car&&!inside){for(const b of buildings)if(b.temple&&player.x>b.x-2.5&&player.x<b.x+b.w+2.5&&player.y>b.y-2.5&&player.y<b.y+b.h+2.5){stars=0;calm=0;sfx('win');toast('🙏 Tu entres dans le temple : les moines te protègent, la police abandonne.',3200);break;}}
  if(inside)updateInside(dt);else if(taxiRide)updateTaxiRide(dt);else if(player.ride){const[x,y]=ridePos(player.ride);player.x=x;player.y=y;}else if(player.car)updateDrive(dt);else if(player.bike)updateBike(dt);else updateFoot(dt);
+ if(DEMO)demoTick(dt);
  if(stars>0){bfsT-=dt;if(bfsT<=0){bfs();bfsT=0.3;}}
  for(const c of cars){updateCar(c,dt);const ta=(c.dir-1)*Math.PI/2;if(c.ang===undefined)c.ang=ta;let df=ta-c.ang;df=Math.atan2(Math.sin(df),Math.cos(df));c.ang+=df*Math.min(1,dt*12);}
  updateBuses(dt);
@@ -11412,6 +11475,7 @@ const gangCol=(M,g)=>g&&M[g]?M[g].col:'#8a8f9c';
 function gangSave(){try{saveGame();}catch(e){}}
 function gangNom(s,max){return String(s||'').replace(/[^\p{L}\p{N} -]/gu,'').replace(/\s+/g,' ').trim().slice(0,max);}
 function gangFonder(nom,tag,col){
+ if(DEMO){demoLock('Les gangs','Gangs');return;}
  nom=gangNom(nom,16);tag=String(tag||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,4);
  if(nom.length<3)return toast('Nom du gang : 3 lettres au moins.',2600);
  if(tag.length<2)return toast('Sigle : 2 à 4 lettres ou chiffres.',2600);
@@ -12842,6 +12906,7 @@ function dealersInit(){
    const p=addPed(x,y);p.dealer=1;p.bike=null;p.home={x,y};p.color='#1d1d24';p.hair='#111';n++;}}}
 const dealFriend=()=>{for(const k in PEDREL){const R=PEDREL[k];if(R&&R.d&&R.f>=30)return R;}return null;};
 function dealerMenu(p){
+ if(DEMO){demoLock('Le marché noir','The black market');return;}
  const nm=pedName(p),R=relOf(p),amiOK=R.f>=30,gros=deal.ok&&amiOK;
  const px=id=>gros?Math.round(DRUG_PX[id]*0.55/5)*5:DRUG_PX[id];
  const acheter=id=>()=>{if(money<px(id)){toast('Pas assez d’argent ('+px(id)+' ฿)');return;}const sn=bagSnap();ADDFAIL=false;addItem(id,1);if(ADDFAIL){bagRestore(sn);return;}money-=px(id);save();toast(ITEMS[id].n+' (−'+px(id)+' ฿)');p.halt=3;setTimeout(()=>dealerMenu(p),60);};
@@ -12857,6 +12922,7 @@ function dealerMenu(p){
   {label:'Partir'}]);CHAT=p;}
 // ---- mode DEAL : on vend à la sauvette, la police ne doit pas voir ----
 function dealToggle(){
+ if(DEMO){demoLock('Le mode deal','Deal mode');return;}
  if(!deal.ok){toast('Il faut d’abord devenir ami avec un dealer.',2600);return;}
  deal.on=!deal.on;deal.cd=6+Math.random()*6;deal.gain=0;
  toast(deal.on?'🕶 MODE DEAL activé : garde de la marchandise sur toi, les clients vont venir.':'Mode deal coupé.'+(deal.gain?' Gain : '+deal.gain+' ฿':''),3200);save();}
@@ -13313,6 +13379,7 @@ async function netBase(){
  return[null,'Le multijoueur sans Claude se joue depuis la version hébergée du jeu (adresse du serveur).'];}
 async function netRejoindre(salle){
  if(NETON)return;
+ if(DEMO){demoLock('Le multijoueur','Multiplayer');return;}
  toast('Connexion à la rue partagée…',2600);
  const[r,err]=await netBase();
  if(!r){toast(err,6500);return;}
@@ -13420,7 +13487,7 @@ async function netHall(){
   NETLOB=o;netBadge();},()=>{});}catch(e){}
  netAnnonce();}
 // hors Claude : le serveur donne le nombre de joueurs par rue publique
-async function netCompte(){try{const r=await fetch('/count',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+async function netCompte(){if(DEMO)return;try{const r=await fetch('/count',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const o=[];for(const s in(j.salles||{})){const n=Math.min(99,j.salles[s]|0);for(let i=0;i<n;i++)o.push({salle:String(s).replace(/[^a-z0-9-]/g,'').slice(0,24),nom:'?',moi:false});}
   NETLOB=o;netBadge();}catch(e){}}
 function netAnnonce(){if(!NETL||!NETL.presence)return;try{Promise.resolve(NETL.presence({salle:NETON&&!NETPRIVEE?NETSAL:'',nom:netNom(PNAME)})).catch(()=>{});}catch(e){}}

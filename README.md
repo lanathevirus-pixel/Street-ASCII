@@ -20,3 +20,11 @@ Sur Render → Environment, ajoute :
 - `SUPPORT_LABEL` (facultatif) = texte du bouton (par défaut « Soutenir la créatrice »)
 
 Change la valeur quand tu veux : Render redémarre le service et le bouton prend le nouveau lien, sans toucher au code. Si `SUPPORT_URL` est vide, le bouton reste caché.
+
+## Démo itch.io
+
+La démo est fabriquée à partir du jeu complet, sans le modifier : `node build-demo.js --zip` crée `demo/index.html` et `street-ascii-demo.zip` (à envoyer sur itch.io comme jeu HTML jouable dans le navigateur).
+
+Dans la démo (activée par `window.SA_DEMO`) : solo uniquement, sans compte ni serveur, 30 minutes de jeu puis écran « Fin de la démo » avec un lien vers la version complète. Le multijoueur, les gangs, le quartier rouge, les strip clubs, le coffee shop, le marché noir et le mode deal sont verrouillés.
+
+Réglages : `DEMO_MIN=20 node build-demo.js --zip` (durée), `DEMO_URL=https://... node build-demo.js --zip` (lien d'achat).
