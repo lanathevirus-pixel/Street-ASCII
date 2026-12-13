@@ -197,6 +197,13 @@ header .title{font-size:14px}
  body:not(.touch) #mini{top:auto;right:auto;left:8px;bottom:8px;width:220px;height:220px;border-radius:10px}
  body:not(.touch) #mapPanel{right:auto;left:8px;top:auto;bottom:8px;width:min(520px,calc(100% - 16px))}
  body:not(.touch) #map{height:clamp(240px,44dvh,480px)}
+ body:not(.touch) #mapPanel{width:min(380px,calc(100% - 16px))}
+ body:not(.touch) #mapPanel #phone{display:flex;flex-direction:column;height:min(660px,calc(100dvh - 16px))}
+ body:not(.touch) #phScreen{flex:1;min-height:0;display:flex;flex-direction:column}
+ body:not(.touch) #phScreen .phApp.on{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+ body:not(.touch) #appSms,body:not(.touch) #appCont,body:not(.touch) #appBiens,body:not(.touch) #appVeh{max-height:none}
+ body:not(.touch) #mapView{flex:1;min-height:180px;position:relative}
+ body:not(.touch) #mapView #map{height:100%!important}
 }
 .isec{margin:10px 0 4px;color:#ffd54a;font-size:12px;letter-spacing:1px;border-bottom:1px solid #2a2a35;padding-bottom:2px}
 .irow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px}
@@ -231,7 +238,7 @@ body.touch #pad{display:flex}
 #pad button{font-size:22px;font-weight:700}
 body.m3d #rgrp{display:grid;grid-template-columns:84px 72px;grid-template-rows:42px 56px;gap:6px}
 #bA{grid-column:1;grid-row:2;font-size:13px!important;border-color:#ff4fd8;color:#ff9af0}
-#bW{grid-column:1;grid-row:1;font-size:12px!important}
+#bW{grid-column:1;grid-row:1;font-size:12px!important;line-height:1.1;white-space:normal;overflow:hidden}
 #bF{grid-column:2;grid-row:1/3;font-size:16px!important;border-color:#ff5050;color:#ff8080;background:#2a1418}
 
 /* ---- mobile : boutons d'action plus gros et groupés sous le pouce ---- */
@@ -240,7 +247,7 @@ body.touch #joy{width:104px;height:104px}
 body.touch #joyKnob{width:44px;height:44px;margin:-22px 0 0 -22px}
 body.touch #rgrp{display:grid;grid-template-columns:84px 84px;grid-template-rows:34px 76px;gap:6px;align-items:stretch}
 body.touch #rgrp button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;min-width:0;padding:0 4px;line-height:1.1}
-body.touch #bW{grid-column:1;grid-row:1;font-size:12px!important}
+body.touch #bW{grid-column:1;grid-row:1;font-size:11px!important;line-height:1.1;white-space:normal;overflow:hidden}
 body.touch #bH{grid-column:2;grid-row:1;font-size:12px!important;color:#ff9aa8;border-color:#7a3340}
 body.touch #bA{grid-column:2;grid-row:2;font-size:13px!important;border-color:#ff4fd8;color:#ff9af0;border-radius:18px;white-space:normal}
 body.touch #bF{grid-column:1;grid-row:2;font-size:18px!important;border-color:#ff5050;color:#ff8080;background:#2a1418;border-radius:50%}
@@ -1190,7 +1197,7 @@ const coefMetier=k=>1+Math.min(0.6,(metier[k]||0)*0.02);
 const fatigueSoir=()=>Math.max(0.45,1-((metier._soir||0)*0.08));
 const player={x:0,y:0,car:null,hp:100,maxHp:100,bike:null,wi:'poing',has:{poing:1},ammo:{}};
 let money=0,jobsDone=0,stars=0,calm=0,crimeCd=0,bust=0,time=0,giver=null,job=null,garageLock=false,lastHit=0,flash=0,hurtCd=0,shootT=1,healLock=false;
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');money=s.money|0;jobsDone=s.jobs|0;}catch(e){}
+try{const raw=localStorage.getItem(KEY),s=JSON.parse(raw||'{}');money=raw?(s.money|0):100;jobsDone=s.jobs|0;}catch(e){}
 function save(){saveGame();}
 
 const keys={up:false,down:false,left:false,right:false};
@@ -1199,7 +1206,7 @@ if(isTouch)document.body.classList.add('touch');
 // La vue 3D a été retirée : tout le jeu se joue dans la vue 2D de dessus.
 let NOLEAN=false;
 const FLH=0.64,MAXD=56,FOV=1.25;
-const FSM={d2:isTouch?11:14,d3:isTouch?3.2:4.1};let fs=FSM.d2,cw=14,chh=17,dpr=1,viewW=30,viewH=30,camX=0,camY=0;
+const FSM={d2:isTouch?10:12,d3:isTouch?3.2:4.1};let fs=FSM.d2,cw=14,chh=17,dpr=1,viewW=30,viewH=30,camX=0,camY=0;
 
 const carPos=c=>[c.cx+(c.nx-c.cx)*c.t+0.5,c.cy+(c.ny-c.cy)*c.t+0.5];
 const d2=(ax,ay,bx,by)=>(ax-bx)*(ax-bx)+(ay-by)*(ay-by);
@@ -2080,6 +2087,7 @@ function updateHUD(){
  h+=`<br><span style="color:#ff5a6a">♥</span> <span style="color:${c}">${Math.ceil(player.hp)}</span>`;}
  if(stars>0&&bust>0.2)h+='<br><span class="warn">LES FLICS T\'ATTRAPENT !</span>';
  $('hud').innerHTML=h;
+ {const w=WEAP[player.wi],bw=$('bW'),am=player.ammo[player.wi]||0,lab=w.n+(w.melee?'':'\n'+am);if(bw&&bw._l!==lab){bw._l=lab;bw.innerHTML=w.n+(w.melee?'':'<br><b style="color:'+(am>0?'#fff':'#f55')+'">'+am+'</b>');}}
  {const w=WEAP[player.wi];h+=` <span style="color:#ddd">· ${w.n}${w.melee?'':' <b style="color:'+((player.ammo[player.wi]||0)>0?'#fff':'#f55')+'">'+(player.ammo[player.wi]||0)+'</b>'}</span>`;}
  // mobile : une seule ligne (heure, argent, police, vie, objectif) ; on touche le cadre pour tout voir
  if(document.body.classList.contains('touch')){
@@ -2512,7 +2520,7 @@ function hdDrawEntitiesK(dk){
 
 function resize(){
  if(HD){resizeHD();return;}
- const r=wrap.getBoundingClientRect();dpr=Math.min(isTouch?2.5:1.5,window.devicePixelRatio||1);
+ const r=wrap.getBoundingClientRect();dpr=Math.min(isTouch?2:1.5,window.devicePixelRatio||1);
  // grand écran PC : en 3D on plafonne le nombre de cases (≈ 250 × 125) pour garder la fluidité
  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.font=`700 ${fs}px 'IBM Plex Mono', monospace`;cwc=ctx.measureText('M').width;chc=fs*1.05;
@@ -4119,6 +4127,7 @@ function render(){
  // armes au sol et vélos garés
  for(const w of wpicks)if(inV(w.x,w.y,1)){const s=WEAP[w.w].icon;putS(w.x*TW+3-Math.floor(s.length/2),w.y*TH+1,s,C(255,255,255),C(60,60,70),true);}
  for(const b of bikes)if(inV(b.x,b.y,1))drawBike(b.x,b.y,b.dir,hexC(b.color),null,b.moto);
+ drawSangSol(inV);
  // passants
  for(const p of peds){if(!dehors(p))continue;const x=p.cx+(p.nx-p.cx)*p.t+.5,y=p.cy+(p.ny-p.cy)*p.t+.5;if(!inV(x,y,1))continue;
   const o={shirt:hexC(p.color),hair:hexC(p.hair),skin:SKIN[p.sk||0],state:p.state,moving:p.moving,id:p.id,hat:p.hat,flic:p.flic?1:0,dir:p.nx>p.cx?1:p.nx<p.cx?3:p.ny<p.cy?0:2};
@@ -4126,7 +4135,7 @@ function render(){
   if(bubOn(p))drawBubble(x,y,p);
  }
  // balles
- for(const b of bullets){if(!inV(b.x,b.y,1))continue;put(Math.floor(b.x*TW),Math.floor(b.y*TH),Math.abs(b.vx)>Math.abs(b.vy)?'-':'|',C(255,230,90),KEEP,true);}
+ drawBalles(inV);
  if(HELI&&inV(HELI.x,HELI.y,3))stack2D('heli',HELI.x,HELI.y,HELI.h,C(235,238,245),'cop',{cop:true});
  // voitures
  drawPicks(inV);drawDolphins(inV);drawAnimaux(inV);offDraw(inV);marcheDraw(inV);
@@ -4689,8 +4698,8 @@ mini.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();t
 
 // ---------------- armes et vélos ----------------
 const WEAP={
- poing:{n:'POINGS',melee:1,rate:0.4,ch:null,icon:'',reach:1.2},
- batte:{n:'BATTE',melee:1,rate:0.5,ch:'/',icon:'[BAT]',reach:1.6},
+ poing:{n:'POINGS',melee:1,rate:0.4,ch:null,icon:'',reach:0.85},
+ batte:{n:'BATTE',melee:1,rate:0.5,ch:'/',icon:'[BAT]',reach:1.3},
  pistolet:{n:'PISTOLET',rate:0.32,dmg:25,range:11,ch:'-',spread:0.03,pel:1,icon:'[PIST]',give:30},
  uzi:{n:'UZI',rate:0.09,dmg:12,range:9,ch:'=',spread:0.1,pel:1,icon:'[UZI]',give:90},
  fusil:{n:'FUSIL',rate:0.85,dmg:18,range:6.5,ch:'=',spread:0.28,pel:5,icon:'[FUSIL]',give:16},
@@ -4803,7 +4812,8 @@ function fire(){
  if(enAuto&&WEAP[player.wi].melee)return;
  const w=WEAP[player.wi];fireCd=w.rate;
  let a=aimAngle();
- const best=viseeCible(a);
+ let best=viseeCible(a);
+ if(best&&w.melee&&Math.hypot(best.x-player.x,best.y-player.y)>w.reach+0.6)best=null;   // corps à corps : il faut être au contact
  if(best)a=Math.atan2(best.y-player.y,best.x-player.x);
  if(!player.bike&&!player.car){player.ang=a;player.dir=dir8(Math.cos(a),Math.sin(a));}
  if(w.melee){
@@ -6771,6 +6781,7 @@ function nearInteract(){
  {const st=(typeof nearStall==='function')&&nearStall();if(st)return{t:'stall',s:st,label:'ÉTAL DU MARCHÉ'};}
  {const f=nearFerry();if(f)return{t:'ferry',f,label:'FERRY '+FERRY.fare+'฿ ('+f.load+'/'+FERRY.cap+')'};}
  if(player.car||player.bike){const px=Math.floor(player.x),py=Math.floor(player.y);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(inB(px+dx,py+dy)&&tile[(py+dy)*W+px+dx]===B_GAR)return{t:'bgarage',label:'GARAGE'};return null;}
+ {const mc=nearestCar(1.35);if(mc&&mc.kind!=='wreck'&&!mc.tuk&&(mc.owned||mc.mine))return{t:'mycar',c:mc,label:'MA VOITURE'};const mb=nearestBike(1.2);if(mb&&mb.b&&(mb.b.owned||mb.b.mine))return{t:'mybike',nb:mb,label:'MON VÉHICULE'};}
  for(const n of npcs)if(d2(n.x,n.y,player.x,player.y)<1.6*1.6)return{t:'npc',n,label:'PARLER'};
  {if(!inside)for(const s of shrines){if(s.d&&s.d.b&&s.d.b.house&&isHome(s.d.b)&&d2(s.x+.5,s.y+.5,player.x,player.y)<1.7*1.7)return{t:'shrine',key:s.x+','+s.y,label:'🙏 AUTEL D’OFFRANDES'};}}
  {const a=aniNear();if(a)return{t:'pet',a,label:a.kind==='cat'?'🐱 CARESSER LE CHAT':'🐶 CARESSER LE CHIEN'};}
@@ -6804,6 +6815,7 @@ function doInteract(it){
  if(it.t==='leavepax'){paxExit();return;}
   if(it.t==='stoptaxi'){endTaxiRide(false);return;}
  if(it.t==='scrap'){scrapMenu();return;}if(it.t==='loot'){lootTake(it.o);return;}if(it.t==='plotshop'){plotShop(it.pl);return;}if(it.t==='shopobj'){useObj({c:it.c},it.ty);return;}if(it.t==='plotmgr'){plotMenu(it.pl);return;}if(it.t==='ferry'){boardFerry(it.f);return;}if(it.t==='leavebus'){leaveBus();return;}if(it.t==='bus'){boardBus(it.b);return;}if(it.t==='rboat'){boardRiver(it.b);return;}if(it.t==='taxi'){hailTaxi(it.c);return;}
+ if(it.t==='mycar'){takeCar(it.c);return;}if(it.t==='mybike'){mountBike(it.nb);return;}
  if(it.t==='pet'){petAnimal(it.a);return;}
  if(it.t==='shrine'){spiritMenu(0,it.key);return;}
  if(it.t==='enter'){enterBuilding(it.d);return;}
@@ -12845,6 +12857,83 @@ function fxWater(vw,vh,fs){if(typeof WX==='undefined'||!WX||inside)return;
    const ch=hs>0.34&&hh<0.35?'°':ax>ay*1.8?(gx>0?')':'('):ay>ax*1.8?'~':'`';
    put(ch,X+fx*cwc,Y+fy*chc,Math.min(1,hs*2.6)*dk);}}}
  c.restore();}
+// ================= SANG, TIRS VISIBLES (version classique) =================
+// Éclaboussures en l'air, taches au sol qui sèchent, flaques sous les corps, traînées de balles, éclair de bouche, étincelles.
+const SG={st:[],dr:[],pools:[],last:new Map(),t:0,drip:0,seen:new WeakSet()};
+const SG_MAX=720,SG_LIFE=110;
+const SG_CH=['.',',',':',';','\'','`','%','*'];
+// qualité adaptative : si l'image rame plus de 3 s, les caractères grossissent d'un cran (moins de cases à dessiner)
+const SGQ={avg:16,t:0,base:0};
+function sgAdapt(raw){if(HD||inside)return;if(!SGQ.base)SGQ.base=fs;if(raw<250)SGQ.avg=SGQ.avg*0.96+raw*0.04;
+ if(performance.now()-SGQ.t>3000&&SGQ.avg>36&&fs<SGQ.base+3){SGQ.t=performance.now();SGQ.avg=20;fs+=1;resize();toast('Image allégée (caractères un peu plus gros)',1800);}}
+function sgDt(){const n=performance.now(),raw=SG.t?n-SG.t:16,d=SG.t?Math.min(0.06,raw/1000):0.016;SG.t=n;sgAdapt(raw);return d;}
+function sgStain(X,Y,big,bg){
+ SG.st.push({X:Math.round(X),Y:Math.round(Y),ch:big?(Math.random()<0.5?'%':'#'):SG_CH[(Math.random()*SG_CH.length)|0],t0:performance.now(),bg:!!bg});
+ if(SG.st.length>SG_MAX)SG.st.splice(0,SG.st.length-SG_MAX);
+}
+// x,y en cases ; (dx,dy) = sens du coup ; big = tir ou coup lourd
+function sgBlood(x,y,dx,dy,big){
+ const cx=x*TW,cy=y*TH,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+ const n=big?38:14,pw=big?22:12;
+ for(let i=0;i<n;i++){
+  const a=Math.atan2(dy,dx)+(Math.random()-0.5)*(big?1.7:2.4),v=pw*(0.3+Math.random()*0.9);
+  SG.dr.push({x:cx,y:cy,z:1+Math.random()*2.2,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.5,vz:6+Math.random()*12,ch:Math.random()<0.6?'*':(Math.random()<0.5?'.':'o'),blood:true,life:1.4});
+ }
+ for(let i=0;i<(big?9:3);i++)sgStain(cx+dx*(1+Math.random()*7)+(Math.random()-0.5)*4,cy+dy*(0.5+Math.random()*3)+(Math.random()-0.5)*2,Math.random()<0.2);
+ sgStain(cx,cy,true,true);
+}
+function sgSparks(x,y,n){
+ const cx=x*TW,cy=y*TH;for(let i=0;i<(n||7);i++){const a=Math.random()*6.28,v=6+Math.random()*14;SG.dr.push({x:cx,y:cy,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.5,vz:3+Math.random()*7,ch:Math.random()<0.5?'*':'+',blood:false,life:0.45});}
+}
+function sgStep(){
+ const dt=sgDt();
+ for(let i=SG.dr.length-1;i>=0;i--){const p=SG.dr[i];p.life-=dt;p.vz-=44*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+  if(p.z<=0||p.life<=0){if(p.blood&&p.z<=0&&SG.st.length<SG_MAX)sgStain(p.x,p.y,false);SG.dr.splice(i,1);}}
+ for(let i=SG.pools.length-1;i>=0;i--){const P=SG.pools[i];P.r+=dt*(P.rmax>6?5:3.5);
+  const k=Math.ceil(dt*60*(P.rmax/7));for(let j=0;j<k;j++){const a=Math.random()*6.28,r=Math.random()*P.r;sgStain(P.x+Math.cos(a)*r,P.y+Math.sin(a)*r*0.5,r<P.rmax*0.5,r<P.rmax*0.35);}
+  if(P.r>=P.rmax)SG.pools.splice(i,1);}
+ // passants à terre : une flaque qui s'étend
+ for(const p of peds){if(p.state==='down'&&!p._sgp){p._sgp=1;const x=p.cx+(p.nx-p.cx)*p.t+.5,y=p.cy+(p.ny-p.cy)*p.t+.5;SG.pools.push({x:x*TW,y:y*TH+1,r:0,rmax:p._sgBig?9:5.5});}}
+ // le joueur blessé laisse des gouttes
+ if(typeof player!=='undefined'&&!inside&&player.hp<40&&!player.car&&player.moving){SG.drip-=dt;if(SG.drip<=0){SG.drip=0.35;sgStain(player.x*TW+(Math.random()-0.5)*3,player.y*TH+1,false);}}
+}
+// sol : taches, de plus en plus sombres en séchant
+function drawSangSol(inV){
+ sgStep();const now=performance.now(),x0=camX*TW,x1=(camX+viewW)*TW,y0=camY*TH,y1=(camY+viewH)*TH;
+ for(let i=SG.st.length-1;i>=0;i--){const s=SG.st[i],a=(now-s.t0)/1000/SG_LIFE;
+  if(a>=1){SG.st.splice(i,1);continue;}
+  if(s.X<x0||s.X>x1||s.Y<y0||s.Y>y1)continue;
+  const d=Math.min(1,a*1.6),fg=C(190-120*d,12-6*d,16-8*d);
+  put(s.X,s.Y,s.ch,fg,s.bg?C(110-60*d,6,10-4*d):KEEP,false);}
+}
+// au-dessus des personnages : gouttes en vol, balles et éclair de bouche
+function drawBalles(inV){
+ const seen=new Set();
+ for(const b of bullets){if(!inV(b.x,b.y,1))continue;seen.add(b);SG.last.set(b,{x:b.x,y:b.y,life:b.life});
+  const h=Math.abs(b.vx)>Math.abs(b.vy),sx=-Math.sign(b.vx)||0,sy=-Math.sign(b.vy)||0,bx=Math.floor(b.x*TW),by=Math.floor(b.y*TH);
+  put(bx,by,'@',C(255,250,200),C(255,150,30),true);
+  for(let i=1;i<=6;i++){const f=1-i/7;put(bx+(h?sx*i:0),by+(h?0:sy*i),h?'=':'|',C(255,200*f+30,60*f),KEEP,true);}
+  if(darkness(hour())>0.1)addLight(b.x*TW,b.y*TH,5,1,0.75,0.3);}
+ for(const[b,o]of SG.last)if(!seen.has(b)){SG.last.delete(b);if(o.life>0.05)sgSparks(o.x,o.y,7);}
+ for(const p of SG.dr){const X=Math.round(p.x),Y=Math.round(p.y-p.z*0.5);
+  put(X,Y,p.ch,p.blood?C(235,25,30):C(255,225,90),KEEP,!p.blood);}
+ if(typeof muzzle!=='undefined'&&muzzle>0&&!inside&&!player.car){
+  let a=0;try{a=aimAngle();}catch(e){}
+  const px=player.x*TW,py=player.y*TH-1,fx=Math.round(px+Math.cos(a)*3),fy=Math.round(py+Math.sin(a)*1.5);
+  put(fx,fy,'*',C(255,255,210),C(255,160,40),true);
+  for(const[dx,dy,c]of[[1,0,'+'],[-1,0,'+'],[0,-1,'|'],[0,1,'|']])put(fx+dx+Math.round(Math.cos(a)),fy+dy,c,C(255,220,90),KEEP,true);
+  addLight(px+Math.cos(a)*3,py+Math.sin(a)*1.5,7,1,0.8,0.35);}
+}
+// coups : sang en proportion de l'arme
+(function(){
+ const _k=knock;knock=function(p,t){
+  try{if(p&&p.state!=='down'&&!inside){const x=p.cx+(p.nx-p.cx)*p.t+.5,y=p.cy+(p.ny-p.cy)*p.t+.5;let gun=false;
+   for(const b of bullets)if((b.x-x)*(b.x-x)+(b.y-y)*(b.y-y)<1.4){gun=true;break;}
+   const w=(typeof WEAP!=='undefined'&&WEAP[player.wi])||{};p._sgBig=gun||(w.melee&&player.wi!=='poing');
+   sgBlood(x,y,x-player.x,y-player.y,gun||p._sgBig);if(gun)sgSparks(x,y,4);}}catch(e){}
+  return _k.apply(this,arguments);};
+ const _h=hurt;hurt=function(n,msg){try{if(n>=4&&!inside&&!player.car){const a=Math.random()*6.28;sgBlood(player.x,player.y,Math.cos(a),Math.sin(a),n>=12);}}catch(e){}return _h.apply(this,arguments);};
+})();
 // =====================================================================
 //  MARCHÉ NOIR : cocaïne, xtazy (vendues par des dealers PNJ), weed légale en coffee shop, cigarettes.
 //  Effet sur la vue du joueur ; devenir ami avec un dealer permet de bosser avec lui (mode DEAL, sans contrat).
